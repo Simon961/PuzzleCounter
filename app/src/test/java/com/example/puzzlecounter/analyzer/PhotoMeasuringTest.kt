@@ -276,4 +276,26 @@ class PhotoMeasuringTest {
         assertNull(issue(50, 250.0, null, false))
         assertNull(issue(225, 250.0, 0.022f, false))
     }
+
+    /**
+     * A sharp, well lit photo in which the model found no piece (an empty table, pieces outside the square) is not
+     * a good photo: the screen must not show it as a green "0 pieces". Dark and blurry photos keep their own message
+     * (a dark photo explains the missing pieces better), and every photo with at least one piece is judged as before.
+     */
+    @Test
+    fun aPhotoWithoutAnyPiece_isNotAcceptable_butNamesLightAndSharpnessFirst() {
+        fun issue(luminance: Int, sharpness: Double, pieces: Int?) =
+            checker.decide(PhotoMeasurements(luminance, sharpness), hasHugeStacks = false, pieceEdgeShare = null, pieceCount = pieces).issue
+
+        assertEquals(PhotoIssue.NO_PIECES_FOUND, issue(150, 1400.0, 0))
+        assertEquals(PhotoIssue.TOO_DARK, issue(30, 1400.0, 0))
+        assertEquals(PhotoIssue.OVEREXPOSED, issue(240, 1400.0, 0))
+        assertEquals(PhotoIssue.BLURRY, issue(150, 100.0, 0))
+        // one piece is a count, however few; and without the number of pieces nothing changes
+        assertNull(issue(150, 1400.0, 1))
+        assertNull(issue(150, 1400.0, 200))
+        assertNull(issue(150, 1400.0, null))
+        // the size of the pieces and the heaps are only judged where there are pieces
+        assertEquals(PhotoIssue.NO_PIECES_FOUND, checker.decide(PhotoMeasurements(150, 1400.0), hasHugeStacks = true, pieceEdgeShare = 0.01f, pieceCount = 0).issue)
+    }
 }

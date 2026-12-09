@@ -195,6 +195,7 @@ class PuzzleViewModel @JvmOverloads constructor(
                     result.hasHugeStacks,
                     result.typicalPieceEdgeShare,
                     result.pieces.map { it.rect },
+                    result.pieceCount,
                 )
                 // The annotated photo doubles as preview of the photo.
                 val previewPath = photoStore.save(scaled, result)

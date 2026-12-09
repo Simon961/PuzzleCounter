@@ -5,6 +5,16 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- The TensorFlow Lite GPU library (litert-gpu-api) has no <uses-sdk> in its manifest, so the manifest merger takes
+         it for an app from before Android 1.6 and adds the permissions of such apps. The app needs none of them: photos
+         come from the camera or the system photo picker, and nothing is stored outside the app. Removed, so that the
+         store listing and the permission list of the phone show only the camera. (The build says "no other declaration
+         present" for them: the merger adds the implied permissions only after it has merged the libraries, and then
+         removes them again - the merged manifest in app/build/intermediates/merged_manifests has none of the three.) -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+
     <!-- No backup on purpose: a reinstall must start empty (restored old scans and history used to reappear). -->
     <application
         android:allowBackup="false"

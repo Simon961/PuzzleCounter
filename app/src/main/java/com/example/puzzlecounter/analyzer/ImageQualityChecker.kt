@@ -16,6 +16,8 @@ enum class PhotoIssue {
     BLURRY,
     PIECES_TOO_SMALL,
     STACKED_PIECES,
+    /** The model found no piece at all: an empty table, pieces outside the square, or a photo it cannot read. */
+    NO_PIECES_FOUND,
     /** The photo could not be analysed. */
     ANALYSIS_FAILED,
     /** The model itself cannot run (Google services missing or out of date): another photo will not help. */
@@ -37,21 +39,30 @@ class ImageQualityChecker {
      * [pieceEdgeShare] is [DetectionResult.typicalPieceEdgeShare], null if unknown. [pieceBoxes] are the boxes of the
      * pieces the detector found, in pixels of [bitmap] ([DetectedPiece.rect]): where the pieces cover little of the
      * photo, light and sharpness are judged there and not over the empty table around them (see [PhotoMeasuring]).
-     * Without boxes the whole photo is judged.
+     * Without boxes the whole photo is judged. [pieceCount] is [DetectionResult.pieceCount], null if unknown: a photo
+     * in which no piece was found is not a good one, however sharp and well lit it is (it comes after light and
+     * sharpness, whose problems are the likelier reason for pieces that were not found).
      */
     fun checkQuality(
         bitmap: Bitmap,
         hasHugeStacks: Boolean,
         pieceEdgeShare: Float? = null,
         pieceBoxes: List<Rect> = emptyList(),
-    ): QualityResult = decide(measure(bitmap, pieceBoxes), hasHugeStacks, pieceEdgeShare)
+        pieceCount: Int? = null,
+    ): QualityResult = decide(measure(bitmap, pieceBoxes), hasHugeStacks, pieceEdgeShare, pieceCount)
 
     /** The verdict on [measurements]; the first problem in the order of [checkQuality]. */
-    internal fun decide(measurements: PhotoMeasurements, hasHugeStacks: Boolean, pieceEdgeShare: Float?): QualityResult =
+    internal fun decide(
+        measurements: PhotoMeasurements,
+        hasHugeStacks: Boolean,
+        pieceEdgeShare: Float?,
+        pieceCount: Int? = null,
+    ): QualityResult =
         when {
             measurements.averageLuminance < MIN_LUMINANCE -> QualityResult(PhotoIssue.TOO_DARK)
             measurements.averageLuminance > MAX_LUMINANCE -> QualityResult(PhotoIssue.OVEREXPOSED)
             measurements.sharpness < MIN_SHARPNESS -> QualityResult(PhotoIssue.BLURRY)
+            pieceCount == 0 -> QualityResult(PhotoIssue.NO_PIECES_FOUND)
             pieceEdgeShare != null && pieceEdgeShare < MIN_PIECE_EDGE_SHARE -> QualityResult(PhotoIssue.PIECES_TOO_SMALL)
             hasHugeStacks -> QualityResult(PhotoIssue.STACKED_PIECES)
             else -> QualityResult()

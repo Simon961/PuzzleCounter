@@ -68,6 +68,7 @@
 
     <string name="analyzing_photo">Foto wird analysiert …</string>
     <string name="analyzing_pile">Haufen %1$d von %2$d wird analysiert …</string>
+    <string name="analyzing_slow_hint">Die erste Analyse nach der Installation oder einem Update der App kann etwas länger dauern.</string>
 
     <string name="action_confirm_continue">Bestätigen &amp; weiter</string>
     <string name="action_choose_other_photo">Anderes Foto wählen</string>
@@ -81,6 +82,7 @@
     <string name="issue_blurry">Das Foto ist unscharf! Bitte mit ruhiger Hand neu aufnehmen oder ein schärferes Foto wählen.</string>
     <string name="issue_pieces_too_small">Die Teile sind im Foto zu klein für eine sichere Zählung! Bitte näher an den Haufen herangehen oder weniger Teile pro Foto auslegen.</string>
     <string name="issue_stacked">Teile liegen übereinander! Bitte flach nebeneinander ausbreiten.</string>
+    <string name="issue_no_pieces">Es wurden keine Teile gefunden! Bitte achte darauf, dass die Teile im Quadrat liegen und das Foto gut beleuchtet ist, und versuche es noch einmal.</string>
     <string name="issue_analysis_failed">Die Analyse ist fehlgeschlagen. Bitte versuche es mit einem neuen Foto noch einmal.</string>
     <string name="issue_model_unavailable">Die Bilderkennung konnte nicht gestartet werden. Bitte prüfe, ob die Google Play-Dienste auf dem Handy aktuell sind und beim ersten Start eine Internetverbindung besteht, und versuche es noch einmal.</string>
     <string name="issue_out_of_memory">Für die Analyse ist zu wenig Arbeitsspeicher frei. Bitte schließe andere Apps und versuche es noch einmal.</string>
@@ -117,6 +119,7 @@
     <string name="info_privacy_policy_text">Die vollständige Datenschutzerklärung dieser App ist im Internet veröffentlicht:</string>
     <string name="info_developer_title">Entwickler</string>
     <string name="info_developer_text">Entwickelt als privates Projekt zum Zählen von Puzzleteilen.</string>
+    <string name="info_source_text">Piece Counter ist freie Software unter der GNU Affero General Public License v3.0 (AGPL-3.0). Den Quellcode der App findest du hier:</string>
     <string name="info_link_open">Im Browser öffnen</string>
     <string name="info_link_failed">Keine App zum Öffnen dieses Links gefunden.</string>
     <string name="info_licenses_title">Lizenzen &amp; rechtliche Hinweise</string>

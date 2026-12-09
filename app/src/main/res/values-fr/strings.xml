@@ -68,6 +68,7 @@
 
     <string name="analyzing_photo">Analyse de la photo…</string>
     <string name="analyzing_pile">Analyse du tas %1$d sur %2$d…</string>
+    <string name="analyzing_slow_hint">La première analyse après l\'installation ou une mise à jour de l\'application peut prendre un peu plus de temps.</string>
 
     <string name="action_confirm_continue">Valider et continuer</string>
     <string name="action_choose_other_photo">Choisir une autre photo</string>
@@ -81,6 +82,7 @@
     <string name="issue_blurry">Photo floue ! Reprenez-la sans bouger ou choisissez une photo plus nette.</string>
     <string name="issue_pieces_too_small">Les pièces sont trop petites sur la photo pour un comptage fiable ! Rapprochez-vous du tas ou disposez moins de pièces par photo.</string>
     <string name="issue_stacked">Des pièces se chevauchent ! Étalez-les bien à plat, côte à côte.</string>
+    <string name="issue_no_pieces">Aucune pièce trouvée ! Vérifiez que les pièces se trouvent dans le carré et que la photo est bien éclairée, puis réessayez.</string>
     <string name="issue_analysis_failed">L\'analyse a échoué. Réessayez avec une nouvelle photo.</string>
     <string name="issue_model_unavailable">Impossible de démarrer la reconnaissance d\'image. Vérifiez que les services Google Play sont à jour et qu\'une connexion Internet est disponible au premier lancement, puis réessayez.</string>
     <string name="issue_out_of_memory">Mémoire insuffisante pour l\'analyse. Fermez d\'autres applications et réessayez.</string>
@@ -117,6 +119,7 @@
     <string name="info_privacy_policy_text">La politique de confidentialité complète de cette application est publiée en ligne :</string>
     <string name="info_developer_title">Développeur</string>
     <string name="info_developer_text">Développée comme projet personnel pour compter les pièces de puzzle.</string>
+    <string name="info_source_text">Piece Counter est un logiciel libre sous licence GNU Affero General Public License v3.0 (AGPL-3.0). Le code source de l\'application est disponible ici :</string>
     <string name="info_link_open">Ouvrir dans le navigateur</string>
     <string name="info_link_failed">Aucune application trouvée pour ouvrir ce lien.</string>
     <string name="info_licenses_title">Licences et mentions légales</string>

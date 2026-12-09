@@ -59,14 +59,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -84,9 +87,18 @@ import com.example.puzzlecounter.R
 import com.example.puzzlecounter.analyzer.PhotoIssue
 import java.util.concurrent.Executors
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private const val TAG = "CaptureScreen"
+
+/**
+ * After this long the analysis of a photo says that it can take a while. On a phone that has the model ready a photo
+ * takes under a second to a few seconds, but the first analysis after an installation or an update has to wait until
+ * the GPU has compiled the model (3 to 30 s, see [com.example.puzzlecounter.analyzer.PuzzleModel.create]).
+ */
+private val SLOW_ANALYSIS_HINT_AFTER = 8.seconds
 
 /**
  * Takes the photo of one pile and lets the user check the analysis.
@@ -104,6 +116,14 @@ fun CaptureScreen(
     onConfirm: () -> Unit,
 ) {
     val context = LocalContext.current
+
+    // The screen stays on while a pile is photographed: the user lays the pieces out and holds the phone over them
+    // without touching it, and a screen that turns off (and locks) in the middle of that would end the live view.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
 
     var hasCameraPermission by remember { mutableStateOf(isCameraPermissionGranted(context)) }
     // Denied for good: Android shows no dialog any more, the permission can only be given in the settings of the app.
@@ -226,17 +246,29 @@ private fun PhotoReview(uiState: PuzzleUiState, onRetake: () -> Unit, onConfirm:
     BackHandler { if (!uiState.isAnalyzing) onRetake() }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        val bitmap = remember(uiState.currentPhotoPath) {
-            uiState.currentPhotoPath?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() }
+        // Decoded off the main thread; the banner and the buttons fade in while it is on its way.
+        val photoPath = uiState.currentPhotoPath
+        val bitmap by produceState<ImageBitmap?>(initialValue = null, photoPath) {
+            value = photoPath?.let { path -> withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path)?.asImageBitmap() } }
         }
 
-        if (bitmap != null) {
+        bitmap?.let { shown ->
             Image(
-                bitmap = bitmap,
+                bitmap = shown,
                 contentDescription = stringResource(R.string.review_photo_description),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
             )
+        }
+
+        // Say so when the analysis takes a while (the first one after an installation) instead of a spinner without a word
+        var analysisIsSlow by remember { mutableStateOf(false) }
+        LaunchedEffect(uiState.isAnalyzing) {
+            analysisIsSlow = false
+            if (uiState.isAnalyzing) {
+                delay(SLOW_ANALYSIS_HINT_AFTER)
+                analysisIsSlow = true
+            }
         }
 
         // Analysing State overlay
@@ -262,6 +294,16 @@ private fun PhotoReview(uiState: PuzzleUiState, onRetake: () -> Unit, onConfirm:
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
+                    if (analysisIsSlow) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            stringResource(R.string.analyzing_slow_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.8f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 32.dp)
+                        )
+                    }
                 }
             }
         }
@@ -330,7 +372,7 @@ private fun PhotoReview(uiState: PuzzleUiState, onRetake: () -> Unit, onConfirm:
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
                     Column(
-                        modifier = Modifier.navigationBarsPadding().padding(bottom = 24.dp, start = 24.dp, end = 24.dp).fillMaxWidth(),
+                        modifier = Modifier.navigationBarsPadding().padding(bottom = 24.dp, start = 24.dp, end = 24.dp).widthIn(max = MaxContentWidth).fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         if (quality.isAcceptable) {
@@ -611,7 +653,7 @@ private fun LiveCamera(uiState: PuzzleUiState, onPhotoCaptured: (Bitmap) -> Unit
                 .background(Color.White, CircleShape)
                 .alpha(if (shutterEnabled) 1f else 0.4f)
                 .semantics { contentDescription = takePhotoDescription }
-                .clickable(enabled = shutterEnabled) {
+                .clickable(enabled = shutterEnabled, role = Role.Button) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     takePhoto()
                 },

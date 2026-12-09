@@ -26,6 +26,12 @@ import com.example.puzzlecounter.R
 internal const val PRIVACY_POLICY_URL = "https://sites.google.com/view/piece-scanner/startseite"
 
 /**
+ * The source code of the app. The app is free software under the AGPL-3.0 (LICENSE in the repository), which also
+ * covers the detection model: whoever gets the app can get the source code that it was built from.
+ */
+internal const val SOURCE_CODE_URL = "https://github.com/Simon961/PuzzleCounter"
+
+/**
  * About the app. The top of the page is information about this app (version, privacy, developer); everything about
  * third-party software is in [LicensesSection] at the bottom, and the license texts themselves come last.
  */
@@ -133,6 +139,9 @@ fun InfoScreen(uiState: PuzzleUiState, onBack: () -> Unit) {
                         CardTitle(R.string.info_developer_title)
                         Spacer(Modifier.height(12.dp))
                         CardText(R.string.info_developer_text)
+                        Spacer(Modifier.height(12.dp))
+                        CardText(R.string.info_source_text)
+                        LinkRow(SOURCE_CODE_URL)
                     }
                 }
 

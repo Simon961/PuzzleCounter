@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.puzzlecounter.R
@@ -211,10 +213,12 @@ fun BackgroundSettingsScreen(uiState: PuzzleUiState, viewModel: PuzzleViewModel,
                         // its state says, so the state has to follow the value of the app, or the thumb would not move.
                         val brightnessState = rememberSliderState(value = uiState.backgroundBrightness, trackRange = 0.1f..1.0f)
                         brightnessState.value = uiState.backgroundBrightness
+                        // the label above is a text of its own: the slider carries it too, so TalkBack names what it moves
+                        val brightnessLabel = stringResource(R.string.background_brightness)
                         Slider(
                             state = brightnessState,
                             onValueChange = { viewModel.updateBackgroundBrightness(it) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = brightnessLabel }
                         )
 
                         Spacer(Modifier.height(32.dp))

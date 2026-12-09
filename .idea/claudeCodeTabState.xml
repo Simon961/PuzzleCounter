@@ -8,7 +8,7 @@
             <TabSessionState>
               <option name="projectPath" value="$PROJECT_DIR$" />
               <option name="provider" value="claude" />
-              <option name="sessionId" value="12e6ee5c-8aa4-4b78-85c0-f605e76d0456" />
+              <option name="sessionId" value="60feacd4-e1ac-46c4-a0dd-c86297cbdb74" />
               <option name="cwd" value="$PROJECT_DIR$" />
               <option name="model" value="claude-sonnet-5-5[1m]" />
               <option name="permissionMode" value="bypassPermissions" />
@@ -16,6 +16,7 @@
               <option name="claudeSupplierId" value="__cli_login__" />
               <option name="codexSupplierId" value="__codex_cli_login__" />
               <option name="ompApprovalMode" value="" />
+              <option name="reviewTargetId" value="677d37a4-c8de-4ca9-b747-68b20aa6a191" />
             </TabSessionState>
           </value>
         </entry>

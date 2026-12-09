@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.util.Log
 import com.example.puzzlecounter.analyzer.DetectionResult
 import java.io.File
+import java.io.IOException
 import kotlin.math.sqrt
 
 /**
@@ -33,18 +34,23 @@ open class ScanPhotoStore(context: Context) {
      * counted with it, so that the count can be checked by eye.
      */
     open fun save(photo: Bitmap, result: DetectionResult): String {
-        dir.mkdirs()
-        val file = File.createTempFile("preview_", ".jpg", dir)
+        // The picture comes first: if there is not enough memory for it, no empty file is left behind.
         val annotated = annotatedCopy(photo, result)
         try {
-            file.outputStream().use { annotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-        } catch (e: Exception) {
-            file.delete()
-            throw e
+            dir.mkdirs()
+            val file = File.createTempFile("preview_", ".jpg", dir)
+            try {
+                // compress() reports a failed write (a full disk) by returning false, not by throwing
+                val written = file.outputStream().use { annotated.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                if (!written) throw IOException("The preview could not be written: ${file.name}")
+            } catch (e: Exception) {
+                file.delete()
+                throw e
+            }
+            return file.absolutePath
         } finally {
             annotated.recycle()
         }
-        return file.absolutePath
     }
 
     /** Deletes the preview at [path] (nothing happens for another file, or if the path is null). */

@@ -18,7 +18,7 @@ android {
         applicationId = "com.hugenay.puzzlecounter"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -48,10 +48,14 @@ android {
                 enable = true
             }
             // The app has no native code of its own, but its libraries bring some (TensorFlow Lite client, CameraX,
-            // Compose graphics). This puts the symbol table of every native library that still has one into the
-            // bundle, so that the Play Console can name the functions of a native crash. Today all of these libraries
-            // are delivered stripped by their vendors (":app:extractReleaseNativeSymbolTables" says "has already been
-            // stripped"), so there is nothing to upload yet and the Play Console hint stays; it is only a recommendation.
+            // Compose graphics: 4 libraries, 16 files for the 4 ABIs). This puts the symbol table of every native library
+            // that still has one into the bundle, so that the Play Console can name the functions of a native crash.
+            // Today all of them are delivered stripped by their vendors (checked with readelf: only .dynsym is left, and
+            // the build packages them unchanged), so there is nothing to put in and the Play Console hint "contains native
+            // code, no debug symbols" stays; it is only a recommendation. The log line of
+            // ":app:extractReleaseNativeSymbolTables" ("has already been stripped") is no proof by itself: without the NDK
+            // (not installed on this PC) AGP can neither strip nor extract and says the same about a library that still
+            // has its symbols. For the symbols of a future library version the NDK has to be installed first.
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
@@ -76,6 +80,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    // collectAsStateWithLifecycle, LocalLifecycleOwner (came in through other libraries so far)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)

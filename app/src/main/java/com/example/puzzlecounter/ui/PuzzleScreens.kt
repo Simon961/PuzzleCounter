@@ -6,7 +6,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +14,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,6 +44,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,6 +54,13 @@ import com.example.puzzlecounter.R
 import kotlin.math.ceil
 import java.text.DateFormat
 import java.util.Date
+
+/**
+ * The widest the content of a screen gets. The screens are made for a phone: on a tablet or an unfolded foldable
+ * (600 dp and wider, where the app is not locked to portrait) buttons and lines of text would stretch across the whole
+ * window. The background itself always fills it.
+ */
+internal val MaxContentWidth = 600.dp
 
 @Composable
 fun AppBackground(uiState: PuzzleUiState, content: @Composable () -> Unit) {
@@ -67,7 +76,10 @@ fun AppBackground(uiState: PuzzleUiState, content: @Composable () -> Unit) {
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = (1.0f - uiState.backgroundBrightness) * 0.94f))
         )
-        content()
+        // On a phone this is the whole window; on a wide window the content stands in the middle.
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(modifier = Modifier.widthIn(max = MaxContentWidth).fillMaxSize()) { content() }
+        }
     }
 }
 
@@ -272,7 +284,7 @@ fun SelectionScreen(uiState: PuzzleUiState, onNextClicked: (Int) -> Unit) {
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth().height(296.dp),
+                    modifier = Modifier.fillMaxWidth().height(296.dp).selectableGroup(),
                     userScrollEnabled = false
                 ) {
                     items(standardSizes) { size ->
@@ -280,7 +292,7 @@ fun SelectionScreen(uiState: PuzzleUiState, onNextClicked: (Int) -> Unit) {
                         OutlinedCard(
                             modifier = Modifier
                                 .height(88.dp)
-                                .clickable {
+                                .selectable(selected = isSelected, role = Role.RadioButton) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     selectedSize = size
                                     customCount = ""

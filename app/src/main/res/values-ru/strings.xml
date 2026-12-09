@@ -68,6 +68,7 @@
 
     <string name="analyzing_photo">Анализ фото…</string>
     <string name="analyzing_pile">Анализ кучки %1$d из %2$d…</string>
+    <string name="analyzing_slow_hint">Первый анализ после установки или обновления приложения может занять больше времени.</string>
 
     <string name="action_confirm_continue">Подтвердить</string>
     <string name="action_choose_other_photo">Выбрать другое фото</string>
@@ -81,6 +82,7 @@
     <string name="issue_blurry">Фото размыто! Переснимите, держа телефон неподвижно, или выберите более чёткое фото.</string>
     <string name="issue_pieces_too_small">Детали на фото слишком мелкие для надёжного подсчёта! Подойдите ближе к кучке или раскладывайте меньше деталей на одно фото.</string>
     <string name="issue_stacked">Детали лежат друг на друге! Разложите их плоско в один слой.</string>
+    <string name="issue_no_pieces">Детали не найдены! Убедитесь, что детали лежат внутри квадрата, а фото хорошо освещено, и попробуйте ещё раз.</string>
     <string name="issue_analysis_failed">Не удалось выполнить анализ. Попробуйте ещё раз с новым фото.</string>
     <string name="issue_model_unavailable">Не удалось запустить распознавание изображений. Проверьте, что сервисы Google Play обновлены и при первом запуске есть подключение к интернету, затем попробуйте снова.</string>
     <string name="issue_out_of_memory">Недостаточно свободной памяти для анализа. Закройте другие приложения и попробуйте снова.</string>
@@ -117,6 +119,7 @@
     <string name="info_privacy_policy_text">Полная политика конфиденциальности этого приложения опубликована в интернете:</string>
     <string name="info_developer_title">Разработчик</string>
     <string name="info_developer_text">Разработано как личный проект для подсчёта деталей пазла.</string>
+    <string name="info_source_text">Piece Counter — свободное программное обеспечение под лицензией GNU Affero General Public License v3.0 (AGPL-3.0). Исходный код приложения доступен здесь:</string>
     <string name="info_link_open">Открыть в браузере</string>
     <string name="info_link_failed">Не найдено приложение для открытия этой ссылки.</string>
     <string name="info_licenses_title">Лицензии и правовая информация</string>

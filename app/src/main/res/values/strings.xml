@@ -81,6 +81,7 @@
 
     <string name="analyzing_photo">Analyzing the photo…</string>
     <string name="analyzing_pile">Analyzing pile %1$d of %2$d…</string>
+    <string name="analyzing_slow_hint">The first analysis after installing or updating the app can take a while.</string>
 
     <string name="action_confirm_continue">Confirm &amp; continue</string>
     <string name="action_choose_other_photo">Choose another photo</string>
@@ -94,6 +95,7 @@
     <string name="issue_blurry">The photo is blurry! Please retake it with a steady hand or choose a sharper photo.</string>
     <string name="issue_pieces_too_small">The pieces are too small in the photo for a reliable count! Please move closer to the pile or lay out fewer pieces per photo.</string>
     <string name="issue_stacked">Pieces are lying on top of each other! Please spread them out flat.</string>
+    <string name="issue_no_pieces">No pieces found! Please make sure the pieces lie inside the square and the photo is well lit, then try again.</string>
     <string name="issue_analysis_failed">The analysis failed. Please try again with a new photo.</string>
     <string name="issue_model_unavailable">Image recognition could not be started. Please check that Google Play services are up to date on your phone and that it is online the first time, then try again.</string>
     <string name="issue_out_of_memory">There is not enough free memory for the analysis. Please close other apps and try again.</string>
@@ -130,6 +132,7 @@
     <string name="info_privacy_policy_text">The full privacy policy of this app is published on the web:</string>
     <string name="info_developer_title">Developer</string>
     <string name="info_developer_text">Developed as a private project for counting puzzle pieces.</string>
+    <string name="info_source_text">Piece Counter is free software under the GNU Affero General Public License v3.0 (AGPL-3.0). The source code of the app is available here:</string>
     <string name="info_link_open">Open in browser</string>
     <string name="info_link_failed">No app found to open this link.</string>
     <string name="info_licenses_title">Licenses &amp; legal notices</string>
@@ -157,7 +160,7 @@
     <string name="info_license_google_subtitle" translatable="false">Android Software Development Kit License, Google APIs Terms of Service</string>
     <string name="info_license_google_text">Google Play services is provided by Google LLC under the Android Software Development Kit License Agreement; the use of the TensorFlow Lite runtime in Google Play services is subject to the Google APIs Terms of Service. Google publishes these terms online, where the current versions can be read:</string>
     <string name="info_license_agpl_title" translatable="false">GNU Affero General Public License v3.0</string>
-    <string name="info_license_agpl_subtitle" translatable="false">Ultralytics YOLO26</string>
+    <string name="info_license_agpl_subtitle" translatable="false">Piece Counter, Ultralytics YOLO26</string>
     <string name="info_license_state_expanded">Expanded</string>
     <string name="info_license_state_collapsed">Collapsed</string>
 

@@ -68,6 +68,7 @@
 
     <string name="analyzing_photo">Analizando la foto…</string>
     <string name="analyzing_pile">Analizando el montón %1$d de %2$d…</string>
+    <string name="analyzing_slow_hint">El primer análisis tras instalar o actualizar la app puede tardar un poco más.</string>
 
     <string name="action_confirm_continue">Confirmar y seguir</string>
     <string name="action_choose_other_photo">Elegir otra foto</string>
@@ -81,6 +82,7 @@
     <string name="issue_blurry">¡La foto está borrosa! Vuelve a hacerla con el pulso firme o elige una foto más nítida.</string>
     <string name="issue_pieces_too_small">¡Las piezas se ven demasiado pequeñas para contarlas con fiabilidad! Acércate al montón o pon menos piezas en cada foto.</string>
     <string name="issue_stacked">¡Hay piezas unas encima de otras! Extiéndelas planas, una al lado de otra.</string>
+    <string name="issue_no_pieces">¡No se han encontrado piezas! Asegúrate de que las piezas estén dentro del cuadrado y de que la foto esté bien iluminada, e inténtalo de nuevo.</string>
     <string name="issue_analysis_failed">El análisis ha fallado. Inténtalo de nuevo con otra foto.</string>
     <string name="issue_model_unavailable">No se ha podido iniciar el reconocimiento de imágenes. Comprueba que los servicios de Google Play estén actualizados y que haya conexión a internet la primera vez, y vuelve a intentarlo.</string>
     <string name="issue_out_of_memory">No hay suficiente memoria libre para el análisis. Cierra otras apps e inténtalo de nuevo.</string>
@@ -117,6 +119,7 @@
     <string name="info_privacy_policy_text">La política de privacidad completa de esta app está publicada en la web:</string>
     <string name="info_developer_title">Desarrollo</string>
     <string name="info_developer_text">Desarrollada como proyecto personal para contar piezas de puzle.</string>
+    <string name="info_source_text">Piece Counter es software libre bajo la GNU Affero General Public License v3.0 (AGPL-3.0). El código fuente de la app está disponible aquí:</string>
     <string name="info_link_open">Abrir en el navegador</string>
     <string name="info_link_failed">No se encontró ninguna app para abrir este enlace.</string>
     <string name="info_licenses_title">Licencias y avisos legales</string>
