@@ -16,8 +16,8 @@ data class PuzzleHistoryEntry(
      */
     val photos: List<PhotoCount> = emptyList(),
 ) {
-    /** The places in the photos where the number was estimated (0 if the photos are not known). */
-    val clusters: Int get() = photos.sumOf { it.clusters }
+    /** The places in the photos where pieces probably lay on top of each other (0 if the photos are not known). */
+    val markedPlaces: Int get() = photos.sumOf { it.markedPlaces }
 }
 
 /** Persists the results of the last [MAX_ENTRIES] checked puzzles (newest first). */
@@ -27,6 +27,13 @@ class HistoryManager(context: Context) {
     fun saveHistory(entry: PuzzleHistoryEntry) {
         val history = (listOf(entry) + getHistory()).take(MAX_ENTRIES)
         prefs.edit { putString("history_data", encodeHistory(history)) }
+    }
+
+    /** Removes the check made at [date] (the time a check was made tells it apart); nothing happens if there is none. */
+    fun deleteEntry(date: Long) {
+        val history = getHistory()
+        val remaining = history.filterNot { it.date == date }
+        if (remaining.size != history.size) prefs.edit { putString("history_data", encodeHistory(remaining)) }
     }
 
     fun getHistory(): List<PuzzleHistoryEntry> =

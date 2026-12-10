@@ -10,7 +10,6 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,12 +34,12 @@ fun rememberPhotoPicker(onPicked: (Uri) -> Unit): () -> Unit {
     }
 }
 
-/** The small round button with the upload symbol that opens the photo picker: a photo can be used instead of the camera. */
+/** The small round button with the upload symbol that opens the photo picker, on the camera screen: a photo can be used instead. */
 @Composable
 fun UploadPhotoButton(
     onClick: () -> Unit,
+    colors: IconButtonColors,
     modifier: Modifier = Modifier,
-    colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
 ) {
     FilledTonalIconButton(onClick = onClick, modifier = modifier.size(56.dp), colors = colors) {
         Icon(Icons.Rounded.FileUpload, contentDescription = stringResource(R.string.upload_photo))

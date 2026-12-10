@@ -26,7 +26,7 @@ class HistoryFormatTest {
             ),
             entries
         )
-        assertTrue(entries.all { it.photos.isEmpty() && it.clusters == 0 })
+        assertTrue(entries.all { it.photos.isEmpty() && it.markedPlaces == 0 })
     }
 
     @Test
@@ -50,9 +50,9 @@ class HistoryFormatTest {
     }
 
     @Test
-    fun theEstimatedPlaces_areTheSumOfThePhotos() {
-        assertEquals(4, entry(600, PhotoCount(201, 1), PhotoCount(198, 0), PhotoCount(204, 3)).clusters)
-        assertEquals(0, PuzzleHistoryEntry("Puzzle 600", 1, 600, 603).clusters)
+    fun theMarkedPlaces_areTheSumOfThePhotos() {
+        assertEquals(4, entry(600, PhotoCount(201, 1), PhotoCount(198, 0), PhotoCount(204, 3)).markedPlaces)
+        assertEquals(0, PuzzleHistoryEntry("Puzzle 600", 1, 600, 603).markedPlaces)
     }
 
     @Test

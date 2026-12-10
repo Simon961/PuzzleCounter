@@ -11,8 +11,11 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** A detection with its mask and contour, before the pieces in it are counted. [rect] is in pixels of the source bitmap. */
-private class Blob(val score: Float, val rect: Rect, val mask: BooleanArray, val contour: PieceContour)
+/**
+ * An object the model found, with its mask and contour, before it is judged (see [PieceCounting]). [rect] is in pixels
+ * of the source bitmap.
+ */
+private class ModelObject(val score: Float, val rect: Rect, val mask: BooleanArray, val contour: PieceContour)
 
 /** Bounding box in model input (letterbox) coordinates. [anchor] is the index of the source prediction. */
 private class BBox(
@@ -27,12 +30,15 @@ private class BBox(
 /**
  * Pre- and post-processing for the YOLO26-seg puzzle model.
  *
- * Pipeline: letterbox -> inference ([PuzzleModel]) -> decode boxes -> NMS ->
- * instance masks (mask coefficients x prototypes) -> contours -> piece count ([PieceCounting]).
+ * Pipeline: letterbox -> inference ([PuzzleModel]) -> decode boxes -> NMS -> instance masks (mask coefficients x
+ * prototypes) -> contours -> which objects are pieces ([PieceCounting]). Every counted piece is one entry of the result.
  *
- * Must be called on the thread that owns [model].
+ * Must be called on the thread that owns [model]. [parameters] are the thresholds of the detection and the count.
  */
-class TFLitePieceDetector(private val model: PuzzleModel) {
+class TFLitePieceDetector(
+    private val model: PuzzleModel,
+    private val parameters: CountingParameters = CountingParameters.DEFAULT,
+) {
 
     /** Scale and padding that map the source bitmap into the model input. */
     private class Letterbox(val scale: Float, val padX: Int, val padY: Int)
@@ -81,7 +87,7 @@ class TFLitePieceDetector(private val model: PuzzleModel) {
         val boxes = ArrayList<BBox>()
         for (a in 0 until anchors) {
             val score = det[PuzzleModel.SCORE_CHANNEL * anchors + a]
-            if (score < CONFIDENCE_THRESHOLD) continue
+            if (score < parameters.confidenceThreshold) continue
             // Coordinates are normalized to 0..1.
             val cx = det[a] * size
             val cy = det[anchors + a] * size
@@ -100,36 +106,44 @@ class TFLitePieceDetector(private val model: PuzzleModel) {
         return boxes
     }
 
-    /** Builds the contour of every box and counts the pieces in them. */
+    /** Builds the mask and contour of every box and keeps the objects that are pieces. */
     private fun classify(source: Bitmap, boxes: List<BBox>, lb: Letterbox, output: ModelOutput): DetectionResult {
-        val blobs = boxes.mapNotNull { box ->
+        val objects = boxes.mapNotNull { box ->
             val rect = Rect(
                 ((box.xmin - lb.padX) / lb.scale).toInt().coerceIn(0, source.width),
                 ((box.ymin - lb.padY) / lb.scale).toInt().coerceIn(0, source.height),
                 ceil((box.xmax - lb.padX) / lb.scale).toInt().coerceIn(0, source.width),
                 ceil((box.ymax - lb.padY) / lb.scale).toInt().coerceIn(0, source.height)
             )
-            if (rect.isEmpty) null else buildBlob(box, rect, lb, output)
+            if (rect.isEmpty) null else buildObject(box, rect, lb, output)
         }
 
-        val counts = PieceCounting.countPieces(blobs.map {
-            BlobMask(it.rect.left, it.rect.top, it.rect.width(), it.rect.height(), it.mask, it.contour.area)
-        })
-        val pieces = blobs.mapIndexed { i, blob ->
-            DetectedPiece(blob.contour.path, blob.rect, blob.contour.area, blob.score, counts[i])
+        val judgement = PieceCounting.judge(objects.map {
+            InstanceMask(it.rect.left, it.rect.top, it.rect.width(), it.rect.height(), it.mask, it.contour.area, it.score)
+        }, parameters)
+        val pieces = objects.indices.filter { judgement.verdicts[it].isCounted }.map { i ->
+            val obj = objects[i]
+            DetectedPiece(
+                path = obj.contour.path,
+                rect = obj.rect,
+                area = obj.contour.area,
+                labelX = obj.contour.labelX,
+                labelY = obj.contour.labelY,
+                marked = judgement.verdicts[i] == Verdict.OVERSIZED,
+            )
         }
 
         // The area is counted in pixels of the photo, the model sees it letterboxed: both lengths scale with lb.scale.
-        val typicalEdgeShare = PieceCounting.typicalPieceArea(blobs.map { it.contour.area })
-            ?.let { sqrt(it) * lb.scale / model.inputSize }
-        return DetectionResult(pieces, source.width * source.height, typicalEdgeShare)
+        val typicalArea = judgement.typicalArea
+        val typicalEdgeShare = typicalArea?.let { sqrt(it) * lb.scale / model.inputSize }
+        return DetectionResult(pieces, source.width * source.height, typicalArea, typicalEdgeShare)
     }
 
     /**
      * Decodes the instance mask of [box] (sigmoid(coeffs · protos) > 0.5, cropped to the box),
      * samples it bilinearly at original image resolution inside [rect] and traces its contour.
      */
-    private fun buildBlob(box: BBox, rect: Rect, lb: Letterbox, output: ModelOutput): Blob {
+    private fun buildObject(box: BBox, rect: Rect, lb: Letterbox, output: ModelOutput): ModelObject {
         val protos = output.protos
         val det = output.detections
         val anchors = model.numAnchors
@@ -185,7 +199,7 @@ class TFLitePieceDetector(private val model: PuzzleModel) {
                 mask[oy * rw + ox] = top * (1 - fy) + bottom * fy > 0f
             }
         }
-        return Blob(box.score, rect, mask, PieceContourTracer.contourFromMask(mask, rw, rh, rect.left, rect.top, rect))
+        return ModelObject(box.score, rect, mask, PieceContourTracer.contourFromMask(mask, rw, rh, rect.left, rect.top, rect))
     }
 
     /**
@@ -203,7 +217,7 @@ class TFLitePieceDetector(private val model: PuzzleModel) {
             selected += best
             if (selected.size >= MAX_DETECTIONS) break
             for (j in i + 1 until sorted.size) {
-                if (!suppressed[j] && iou(best, sorted[j]) > NMS_IOU_THRESHOLD) suppressed[j] = true
+                if (!suppressed[j] && iou(best, sorted[j]) > parameters.nmsIouThreshold) suppressed[j] = true
             }
         }
         return selected
@@ -218,7 +232,7 @@ class TFLitePieceDetector(private val model: PuzzleModel) {
         return if (union > 0f) interArea / union else 0f
     }
 
-    private companion object {
+    internal companion object {
         /**
          * Detections below this confidence are not counted. On the four test photos the count stays between 203 and
          * 207 for every value from 0.20 to 0.70, so 0.40 lies in the middle of a wide plateau. Below it the first
@@ -239,13 +253,13 @@ class TFLitePieceDetector(private val model: PuzzleModel) {
          * Smallest box edge as a share of the model input (10 px at 1024). Real detections are never that small:
          * the smallest of the test photos is 1.5 % of the input, the median 4.5 %.
          */
-        const val MIN_BOX_SHARE = 0.01f
+        private const val MIN_BOX_SHARE = 0.01f
 
         /**
          * Upper bounds of the work. The model reports about nine overlapping candidates for every piece (1900 for a
          * pile of 200), so 8000 candidates are enough for far more pieces than [MAX_DETECTIONS] lets through.
          */
-        const val MAX_CANDIDATES = 8000
-        const val MAX_DETECTIONS = 1000
+        private const val MAX_CANDIDATES = 8000
+        private const val MAX_DETECTIONS = 1000
     }
 }

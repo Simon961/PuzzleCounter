@@ -54,12 +54,11 @@ class PuzzleModelInstrumentedTest {
             val result = TFLitePieceDetector(model).detectPieces(photo)
             // Whether the model recognizes the drawn placeholders is not the point: the pipeline
             // must finish and hand back a consistent, usable result.
-            assertEquals(result.pieces.sumOf { it.pieceCount }, result.pieceCount)
-            assertEquals(result.pieces.count { it.pieceCount > 1 }, result.clusterCount)
+            assertEquals("every counted piece is one entry", result.pieces.size, result.pieceCount)
+            assertEquals(result.pieces.count { it.marked }, result.markedCount)
             result.pieces.forEach { piece ->
                 assertTrue("Fläche muss positiv sein", piece.area > 0)
-                assertTrue("Konfidenz im Bereich 0..1", piece.score in 0f..1f)
-                assertTrue("Eine Erkennung steht für keines (Teil einer größeren) oder mehrere Teile", piece.pieceCount >= 0)
+                assertTrue("Die Nummer steht im Rahmen des Teils", piece.labelX >= piece.rect.left && piece.labelX <= piece.rect.right && piece.labelY >= piece.rect.top && piece.labelY <= piece.rect.bottom)
                 assertFalse("Box darf nicht leer sein", piece.rect.isEmpty)
             }
         } finally {

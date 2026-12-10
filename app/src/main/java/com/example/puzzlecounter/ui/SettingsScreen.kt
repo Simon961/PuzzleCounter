@@ -15,11 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,6 +45,20 @@ data class AppBackgroundItem(
     @param:DrawableRes val drawableRes: Int,
 )
 
+/**
+ * The colours of every slider of the app: blue where it is set, a neutral track for the rest. The slider of Material 3
+ * takes the "secondary container" for the rest of the track, which is the dark green of the success colour here.
+ */
+@Composable
+internal fun appSliderColors(): SliderColors {
+    val colors = MaterialTheme.colorScheme
+    return SliderDefaults.colors(
+        inactiveTrackColor = colors.onSurfaceVariant.copy(alpha = 0.25f),
+        activeTickColor = colors.onPrimary.copy(alpha = 0.7f),
+        inactiveTickColor = colors.onSurfaceVariant.copy(alpha = 0.6f),
+    )
+}
+
 /** The width of the preview of a background image in the choice of the background. */
 private val THUMBNAIL_WIDTH = 100.dp
 
@@ -62,6 +76,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onNavigateToBackground: () -> Unit,
     onNavigateToInfo: () -> Unit,
+    onNavigateToCounting: () -> Unit,
 ) {
     var chooseLanguage by rememberSaveable { mutableStateOf(false) }
     val currentLanguage = remember { AppLanguage.current() }
@@ -81,11 +96,7 @@ fun SettingsScreen(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.settings), fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                        }
-                    },
+                    navigationIcon = { BackIcon(onBack) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
             },
@@ -138,6 +149,22 @@ fun SettingsScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                         ListItem(
+                            onClick = onNavigateToCounting,
+                            supportingContent = { Text(stringResource(R.string.settings_counting_summary)) },
+                            leadingContent = {
+                                Icon(Icons.Rounded.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            },
+                            trailingContent = {
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        ) {
+                            Text(stringResource(R.string.settings_counting_title), fontWeight = FontWeight.Bold)
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                        ListItem(
                             onClick = onNavigateToInfo,
                             supportingContent = { Text(stringResource(R.string.settings_info_summary)) },
                             leadingContent = {
@@ -165,11 +192,7 @@ fun BackgroundSettingsScreen(uiState: PuzzleUiState, viewModel: PuzzleViewModel,
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.background_title), fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                        }
-                    },
+                    navigationIcon = { BackIcon(onBack) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
             },
@@ -189,19 +212,20 @@ fun BackgroundSettingsScreen(uiState: PuzzleUiState, viewModel: PuzzleViewModel,
                     colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
                     shape = RoundedCornerShape(20.dp)
                 ) {
-                    Column(modifier = Modifier.padding(24.dp)) {
+                    Column(modifier = Modifier.padding(vertical = 24.dp)) {
                         Text(
                             stringResource(R.string.background_appearance),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 24.dp)
                         )
 
                         Spacer(Modifier.height(24.dp))
 
                         val brightnessPercent = (uiState.backgroundBrightness * 100).roundToInt()
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -218,16 +242,23 @@ fun BackgroundSettingsScreen(uiState: PuzzleUiState, viewModel: PuzzleViewModel,
                         Slider(
                             state = brightnessState,
                             onValueChange = { viewModel.updateBackgroundBrightness(it) },
-                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = brightnessLabel }
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).semantics { contentDescription = brightnessLabel },
+                            colors = appSliderColors()
                         )
 
                         Spacer(Modifier.height(32.dp))
 
-                        Text(stringResource(R.string.background_title), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            stringResource(R.string.background_title),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 24.dp)
+                        )
                         Spacer(Modifier.height(16.dp))
 
                         val thumbnailWidthPx = with(LocalDensity.current) { THUMBNAIL_WIDTH.roundToPx() }
                         LazyRow(
+                            contentPadding = PaddingValues(horizontal = 24.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(availableBackgrounds) { item ->

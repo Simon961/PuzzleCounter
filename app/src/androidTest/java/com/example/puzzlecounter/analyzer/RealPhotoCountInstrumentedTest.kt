@@ -14,23 +14,22 @@ import org.junit.runner.RunWith
 import kotlin.math.abs
 
 /**
- * The whole detection (real model, real device) on four photos of a pile of about 200 puzzle pieces, taken with the
- * app (assets/real_piles, 1080 x 1080 px, shrunk to the 1024 px of the model): they pin the piece counting down to
- * numbers that were checked by eye.
+ * The whole detection (real model, real device) on four photos of a pile of a puzzle sold as 200 pieces
+ * (it has 17 x 12 = 204 pieces), taken with the app (assets/real_piles, 1080 x 1080 px): a golden master of the counting.
  *
- * How the numbers were checked: every blob of the photos that the counting rules treat as a cluster was looked at
- * (each holds two or more pieces), and in two dense regions of pile 4 every piece was counted by hand. The model
- * finds 25 of the 26 pieces of region A and 10 of the 11 to 12 of region B, and the area of the cluster of four
- * pieces lies right on the border between three and four (see [PieceCounting]); the checks of these places
- * therefore allow one piece less than the hand count. The tolerance of one or two pieces for the totals allows for
- * the small differences between devices (GPU delegate).
+ * The numbers are what the rules of [PieceCounting] give on these photos (computed with a numpy twin of the detector,
+ * which matched the phone to one piece before): every object of the model is a piece unless it lies inside a larger
+ * one, nothing is added from areas. Pile 1 lies loose enough for the model to see every piece: 204. In piles 2 to 4
+ * some pieces lie on top of each other and the model sees them as one object, so the count is a few lower (200, 201,
+ * 201); where such an object is larger than any single piece it is marked (0, 0, 3, 1 places). The tolerance of two
+ * pieces and one mark allows for the small differences between devices (GPU delegate).
  */
 @RunWith(AndroidJUnit4::class)
 class RealPhotoCountInstrumentedTest {
 
-    private class Expected(val pieces: Int, val clusters: Int)
+    private class Expected(val pieces: Int, val marked: Int)
 
-    private val expected = listOf(Expected(204, 0), Expected(205, 5), Expected(205, 4), Expected(207, 6))
+    private val expected = listOf(Expected(204, 0), Expected(200, 0), Expected(201, 3), Expected(201, 1))
 
     private fun load(index: Int): Bitmap =
         InstrumentationRegistry.getInstrumentation().context.assets.open("real_piles/pile_$index.jpg").use {
@@ -54,16 +53,16 @@ class RealPhotoCountInstrumentedTest {
             withDetection(i + 1) { photo, result ->
                 val name = "Haufen ${i + 1}"
                 assertTrue("$name: ${result.pieceCount} Teile statt ${want.pieces}", abs(result.pieceCount - want.pieces) <= 2)
-                assertTrue("$name: ${result.clusterCount} Gruppen statt ${want.clusters}", abs(result.clusterCount - want.clusters) <= 1)
-                assertFalse("$name: normale Haufen sind keine Stapel", result.hasHugeStacks)
+                assertTrue("$name: ${result.markedCount} markierte Stellen statt ${want.marked}", abs(result.markedCount - want.marked) <= 1)
+                assertFalse("$name: normale Haufen sind keine Stapel", result.looksStacked)
                 val checker = ImageQualityChecker()
-                val quality = checker.checkQuality(photo, result.hasHugeStacks)
+                val quality = checker.checkQuality(photo, result.looksStacked)
                 assertTrue("$name: scharfes, gut belichtetes Foto muss akzeptiert werden: ${quality.issue}", quality.isAcceptable)
 
                 // the way the app asks: with the pieces' boxes. These piles cover a quarter of the photo and more, so
                 // they are measured as a whole, to the last digit as without the boxes, and accepted
                 val boxes = result.pieces.map { it.rect }
-                val asApp = checker.checkQuality(photo, result.hasHugeStacks, result.typicalPieceEdgeShare, boxes)
+                val asApp = checker.checkQuality(photo, result.looksStacked, result.typicalPieceEdgeShare, boxes)
                 assertTrue("$name: die App-Prüfung (mit Boxen) meldet ${asApp.issue}", asApp.isAcceptable)
                 val withBoxes = checker.measure(photo, boxes)
                 val whole = checker.measure(photo)
@@ -93,7 +92,7 @@ class RealPhotoCountInstrumentedTest {
             for ((table, count) in listOf(Color.rgb(245, 245, 245) to 10, Color.rgb(120, 120, 120) to 5)) {
                 val scene = piecesOnTable(pile, pieces.take(count), table).also { scenes += it }
                 val result = detector.detectPieces(scene)
-                val quality = checker.checkQuality(scene, result.hasHugeStacks, result.typicalPieceEdgeShare, result.pieces.map { it.rect })
+                val quality = checker.checkQuality(scene, result.looksStacked, result.typicalPieceEdgeShare, result.pieces.map { it.rect })
                 val name = "Tisch #${Integer.toHexString(table)}"
                 assertTrue("$name: ${result.pieceCount} Teile statt $count", abs(result.pieceCount - count) <= 1)
                 assertTrue("$name: ${result.pieceCount} Teile, aber die Prüfung meldet ${quality.issue}", quality.isAcceptable)
@@ -105,7 +104,7 @@ class RealPhotoCountInstrumentedTest {
         }
     }
 
-    /** Single pieces of a typical size, the least overlapped by other blobs first (ties: top to bottom, left to right). */
+    /** Single pieces of a typical size, the least overlapped by other pieces first (ties: top to bottom, left to right). */
     private fun looselyLyingSinglePieces(result: DetectionResult): List<DetectedPiece> {
         val typical = result.pieces.map { it.area }.sorted().let { it[it.size / 2] }
         fun overlap(piece: DetectedPiece) = result.pieces.filter { it !== piece }.sumOf { other ->
@@ -113,7 +112,7 @@ class RealPhotoCountInstrumentedTest {
             if (common.intersect(other.rect)) common.width() * common.height() else 0
         }
         return result.pieces
-            .filter { it.pieceCount == 1 && it.area in (typical * 0.85f).toInt()..(typical * 1.15f).toInt() }
+            .filter { !it.marked && it.area in (typical * 0.85f).toInt()..(typical * 1.15f).toInt() }
             .sortedWith(compareBy({ overlap(it) }, { it.rect.top }, { it.rect.left }))
     }
 
@@ -137,24 +136,29 @@ class RealPhotoCountInstrumentedTest {
         return frame
     }
 
-    /** Counted by hand on the photo: region A holds 26 pieces (3 clusters of two among them), region B 11 to 12. */
+    /**
+     * Counted by hand on the photo: region A of pile 4 holds 26 pieces, region B 11 to 12, some of them on top of each
+     * other. The count never adds a piece that the model does not show as an object of its own, so it stays at or below
+     * the hand count (pieces on top of each other that the model sees as one are missing, not guessed).
+     */
     @Test
-    fun denseRegionsOfPile4_matchTheHandCount() {
+    fun denseRegionsOfPile4_areNeverCountedHigherThanByHand() {
         withDetection(4) { _, result ->
-            fun piecesIn(region: Rect) = result.pieces.filter { region.contains(it.rect.centerX(), it.rect.centerY()) }.sumOf { it.pieceCount }
+            fun piecesIn(region: Rect) = result.pieces.count { region.contains(it.rect.centerX(), it.rect.centerY()) }
             val regionA = piecesIn(Rect(100, 150, 520, 330))
             val regionB = piecesIn(Rect(190, 850, 420, 1040))
-            assertTrue("Ausschnitt A: $regionA Teile statt 26", abs(regionA - 26) <= 1)
-            assertTrue("Ausschnitt B: $regionB Teile statt 11 bis 12", regionB in 10..13)
+            assertTrue("Ausschnitt A: $regionA Teile, von Hand 26", regionA in 20..26)
+            assertTrue("Ausschnitt B: $regionB Teile, von Hand 11 bis 12", regionB in 6..12)
         }
     }
 
     @Test
-    fun clustersAreFoundWhereSeveralPiecesLieOnEachOther() {
+    fun fourPiecesOnTopOfEachOther_areOneMarkedPiece() {
         withDetection(4) { _, result ->
-            // four overlapping pieces at the bottom left of pile 4 form one blob: counted as three or four, not as one
-            val cluster = result.pieces.single { it.rect.contains(Rect(250, 920, 300, 980)) }
-            assertTrue("Klumpen aus 4 Teilen zählt ${cluster.pieceCount}", cluster.pieceCount in 3..4)
+            // four overlapping pieces at the bottom left of pile 4 are one object of the model, more than twice as large
+            // as a piece: one piece, marked, so that the user lays them out
+            val stack = result.pieces.single { it.rect.contains(Rect(250, 920, 300, 980)) }
+            assertTrue("der Stapel ist markiert", stack.marked)
         }
     }
 
@@ -212,7 +216,7 @@ class RealPhotoCountInstrumentedTest {
             for ((scale, tooSmall) in listOf(0.6f to false, 0.45f to true)) {
                 val distant = shrunkOnTable(pile, scale)
                 val result = TFLitePieceDetector(model).detectPieces(distant)
-                val quality = checker.checkQuality(distant, result.hasHugeStacks, result.typicalPieceEdgeShare)
+                val quality = checker.checkQuality(distant, result.looksStacked, result.typicalPieceEdgeShare)
                 val small = quality.issue == PhotoIssue.PIECES_TOO_SMALL
                 assertTrue("Maßstab $scale: Teilekante ${result.typicalPieceEdgeShare}, Meldung ${quality.issue}", small == tooSmall)
                 if (!tooSmall) assertTrue("Maßstab $scale: ${result.pieceCount} statt $reference", abs(result.pieceCount - reference) <= 3)

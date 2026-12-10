@@ -20,6 +20,10 @@
     <string name="history_detail_photo_number">Photo %1$d</string>
     <string name="history_detail_photo_warned">Conservée malgré un avertissement de qualité</string>
     <string name="history_detail_photos_unknown">Les chiffres de chaque photo n\'ont pas été enregistrés pour cette vérification.</string>
+    <string name="history_delete">Supprimer la vérification</string>
+    <string name="history_delete_title">Supprimer cette vérification ?</string>
+    <string name="history_delete_text">Elle sera retirée de l\'historique. Cette action est irréversible.</string>
+    <string name="history_delete_confirm">Supprimer</string>
 
     <string name="selection_title">Choisir la taille</string>
     <string name="selection_custom_label">Ou saisir un autre nombre</string>
@@ -29,7 +33,7 @@
     <string name="instruction_preparation">Préparation</string>
     <string name="instruction_single_pile">Toutes les pièces tiennent sur une photo. Étalez-les à plat, en laissant un peu d\'espace entre elles.</string>
     <string name="instruction_important">Important : étalez chaque tas bien à plat. Les pièces ne doivent pas se superposer et, si possible, ne pas se toucher.</string>
-    <string name="instruction_square_frame">Seul le cadre carré est photographié et analysé. Toutes les pièces d\'un tas doivent s\'y trouver entièrement. Vous pouvez aussi importer une photo existante (icône à côté du bouton).</string>
+    <string name="instruction_square_frame">Seul le cadre carré est photographié et analysé. Toutes les pièces d\'un tas doivent s\'y trouver entièrement.</string>
     <string name="instruction_start_scan">Lancer le scan</string>
 
     <string name="result_title_complete">Parfait !</string>
@@ -43,8 +47,6 @@
     <string name="result_figure_scanned">Scannées</string>
     <string name="result_figure_possible">Possible</string>
     <string name="result_message_other_size">Vous avez choisi %1$,d. Avez-vous sélectionné la bonne taille de puzzle ? Vérifiez le nombre de pièces sur la boîte.</string>
-    <string name="result_tip_edge_pieces">Pour vérifier, comptez les pièces de bord (avec les 4 coins) : pour une grille de %1$s, il y en a %2$d.</string>
-    <string name="result_tip_edge_compare">Pour les distinguer, comptez les pièces de bord (avec les 4 coins) : %1$d → %3$,d (grille %2$s), %4$d → %6$,d (grille %5$s).</string>
 
     <string name="camera_permission_needed">Pour photographier les pièces du puzzle, l\'application a besoin d\'accéder à l\'appareil photo.</string>
     <string name="camera_permission_denied">L\'accès à l\'appareil photo a été refusé. Vous pouvez l\'autoriser dans les paramètres de l\'application.</string>
@@ -93,10 +95,12 @@
     <string name="frame_square_description">Carré : déplacer et zoomer la photo</string>
 
     <string name="settings_background_title">Fond et apparence</string>
-    <string name="settings_background_summary">Choisir une image et régler la luminosité</string>
+    <string name="settings_background_summary">Image et luminosité</string>
     <string name="settings_language_title">Langue</string>
     <string name="settings_info_title">Infos et mentions légales</string>
     <string name="settings_info_summary">Version, confidentialité et licences</string>
+    <string name="settings_counting_title">Comptage (pour tests)</string>
+    <string name="settings_counting_summary">Seuils de la détection des pièces</string>
 
     <string name="language_system_default">Langue du système</string>
 
@@ -109,6 +113,18 @@
     <string name="background_tech_symmetry">Symétrie tech</string>
     <string name="background_obsidian_edges">Arêtes d\'obsidienne</string>
     <string name="background_dice_board">Dés et plateau</string>
+
+    <string name="counting_title">Paramètres du comptage</string>
+    <string name="counting_intro">Réglages provisoires pour les tests. Chaque modification est enregistrée aussitôt et s\'applique dès la prochaine photo.</string>
+    <string name="counting_confidence_title">Confiance minimale</string>
+    <string name="counting_confidence_text">Le degré de certitude du modèle pour qu\'un objet compte comme pièce. Plus bas trouve davantage, mais aussi des erreurs ; plus haut ignore les pièces incertaines. Recommandé : 0,40.</string>
+    <string name="counting_nms_title">Détections en double</string>
+    <string name="counting_nms_text">À partir de quel chevauchement de leurs cadres deux détections comptent comme la même pièce. Plus bas peut perdre des pièces très proches ; plus haut peut compter une pièce deux fois. Recommandé : 0,45.</string>
+    <string name="counting_duplicate_title">Partie d\'une pièce</string>
+    <string name="counting_duplicate_text">À partir de quelle part à l\'intérieur d\'une pièce plus grande un objet est considéré comme une partie de celle-ci et n\'est pas compté. Plus bas supprime aussi des pièces à moitié recouvertes ; plus haut compte davantage de fragments comme pièces. Recommandé : 0,50.</string>
+    <string name="counting_oversized_title">Marquer les grands objets</string>
+    <string name="counting_oversized_text">À partir de combien de fois la taille d\'une pièce typique un objet est marqué en orange, car des pièces y sont probablement superposées. Il compte quand même comme une seule pièce. Recommandé : 1,5×.</string>
+    <string name="counting_reset">Rétablir les valeurs recommandées</string>
 
     <string name="info_title">À propos de Piece Counter</string>
     <string name="info_version">Version %1$s (build %2$d)</string>
@@ -134,9 +150,6 @@
     <string name="info_license_google_text">Les services Google Play sont fournis par Google LLC dans le cadre de l\'Android Software Development Kit License Agreement ; l\'utilisation de l\'environnement d\'exécution TensorFlow Lite dans les services Google Play est soumise aux Google APIs Terms of Service. Google publie ces conditions en ligne, où l\'on peut consulter les versions en vigueur :</string>
     <string name="info_license_state_expanded">Développé</string>
     <string name="info_license_state_collapsed">Réduit</string>
-
-    <string name="maker_us_standard">Standard américain</string>
-    <string name="maker_various">Plusieurs marques</string>
 
     <!-- Plurals: the number that selects the form is also inserted as %d. -->
     <plurals name="pieces_word" tools:ignore="ImpliedQuantity">
@@ -174,10 +187,10 @@
         <item quantity="many">%,d pièces de plus que prévu ont été comptées.</item>
         <item quantity="other">%,d pièces de plus que prévu ont été comptées.</item>
     </plurals>
-    <plurals name="result_estimate">
-        <item quantity="one">À %d endroit, des pièces se chevauchaient ou se touchaient : le nombre y est estimé. Pour un résultat exact, espacez bien les pièces.</item>
-        <item quantity="many">À %d endroits, des pièces se chevauchaient ou se touchaient : le nombre y est estimé. Pour un résultat exact, espacez bien les pièces.</item>
-        <item quantity="other">À %d endroits, des pièces se chevauchaient ou se touchaient : le nombre y est estimé. Pour un résultat exact, espacez bien les pièces.</item>
+    <plurals name="result_marked_places">
+        <item quantity="one">À %d endroit, des pièces étaient probablement superposées : il a été compté comme une seule pièce, il pourrait donc y en avoir plus. Pour un résultat exact, espacez bien les pièces et recomptez.</item>
+        <item quantity="many">À %d endroits, des pièces étaient probablement superposées : chacun a été compté comme une seule pièce, il pourrait donc y en avoir plus. Pour un résultat exact, espacez bien les pièces et recomptez.</item>
+        <item quantity="other">À %d endroits, des pièces étaient probablement superposées : chacun a été compté comme une seule pièce, il pourrait donc y en avoir plus. Pour un résultat exact, espacez bien les pièces et recomptez.</item>
     </plurals>
     <plurals name="result_accuracy_missing">
         <item quantity="one">L\'écart reste dans la marge de précision du comptage (environ ±%d pièce) : il ne manque peut-être rien.</item>
@@ -189,10 +202,15 @@
         <item quantity="many">L\'écart reste dans la marge de précision du comptage (environ ±%d pièces) : il n\'y a peut-être pas plus de pièces qu\'indiqué.</item>
         <item quantity="other">L\'écart reste dans la marge de précision du comptage (environ ±%d pièces) : il n\'y a peut-être pas plus de pièces qu\'indiqué.</item>
     </plurals>
-    <plurals name="review_estimated_places">
-        <item quantity="one">%d endroit avec des pièces superposées : estimation</item>
-        <item quantity="many">%d endroits avec des pièces superposées : estimation</item>
-        <item quantity="other">%d endroits avec des pièces superposées : estimation</item>
+    <plurals name="review_marked_places">
+        <item quantity="one">%d endroit marqué en orange : des pièces y sont probablement superposées – il pourrait y en avoir plus</item>
+        <item quantity="many">%d endroits marqués en orange : des pièces y sont probablement superposées – il pourrait y en avoir plus</item>
+        <item quantity="other">%d endroits marqués en orange : des pièces y sont probablement superposées – il pourrait y en avoir plus</item>
+    </plurals>
+    <plurals name="history_detail_marked_places">
+        <item quantity="one">%d endroit où des pièces étaient probablement superposées – il pourrait y en avoir plus</item>
+        <item quantity="many">%d endroits où des pièces étaient probablement superposées – il pourrait y en avoir plus</item>
+        <item quantity="other">%d endroits où des pièces étaient probablement superposées – il pourrait y en avoir plus</item>
     </plurals>
     <plurals name="result_scanned">
         <item quantity="one">%,d pièce scannée</item>

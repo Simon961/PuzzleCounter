@@ -20,14 +20,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +61,7 @@ import java.util.Date
  * kept, only their numbers.
  */
 @Composable
-fun HistoryDetailScreen(uiState: PuzzleUiState, entry: PuzzleHistoryEntry, onClose: () -> Unit) {
+fun HistoryDetailScreen(uiState: PuzzleUiState, entry: PuzzleHistoryEntry, onClose: () -> Unit, onDelete: () -> Unit) {
     val texts = resultTextsOf(entry)
     val look = texts.outcome.look()
     // Dates and numbers in the language of the app (which may differ from the language of the system).
@@ -61,6 +69,17 @@ fun HistoryDetailScreen(uiState: PuzzleUiState, entry: PuzzleHistoryEntry, onClo
     val date = remember(entry.date, locale) { DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT, locale).format(Date(entry.date)) }
     val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val widest = entry.photos.maxOfOrNull { it.pieces }?.coerceAtLeast(1) ?: 1
+    var askToDelete by rememberSaveable { mutableStateOf(false) }
+
+    if (askToDelete) {
+        DeleteCheckDialog(
+            onConfirm = {
+                askToDelete = false
+                onDelete()
+            },
+            onDismiss = { askToDelete = false }
+        )
+    }
 
     AppBackground(uiState = uiState) {
         Column(
@@ -70,7 +89,16 @@ fun HistoryDetailScreen(uiState: PuzzleUiState, entry: PuzzleHistoryEntry, onClo
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
         ) {
-            CloseBar(onClose)
+            CloseBar(onClose) {
+                // quiet on purpose: deleting is rare, and it asks once more before it happens
+                IconButton(onClick = { askToDelete = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(R.string.history_delete),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -167,14 +195,14 @@ private fun PhotoRow(number: Int, photo: PhotoCount, share: Float, numbers: Numb
 
     val photoLabel = stringResource(R.string.history_detail_photo_number, number)
     val piecesText = pluralStringResource(R.plurals.pieces_count, photo.pieces, photo.pieces)
-    val estimated = if (photo.clusters > 0) pluralStringResource(R.plurals.review_estimated_places, photo.clusters, photo.clusters) else null
+    val marked = if (photo.markedPlaces > 0) pluralStringResource(R.plurals.history_detail_marked_places, photo.markedPlaces, photo.markedPlaces) else null
     val warned = if (photo.warned) stringResource(R.string.history_detail_photo_warned) else null
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             // read as one: "Photo 2, 198 pieces, ..."
-            .clearAndSetSemantics { contentDescription = listOfNotNull(photoLabel, piecesText, estimated, warned).joinToString(", ") }
+            .clearAndSetSemantics { contentDescription = listOfNotNull(photoLabel, piecesText, marked, warned).joinToString(", ") }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -211,10 +239,10 @@ private fun PhotoRow(number: Int, photo: PhotoCount, share: Float, numbers: Numb
                 modifier = Modifier.widthIn(min = 48.dp)
             )
         }
-        if (estimated != null || warned != null) {
+        if (marked != null || warned != null) {
             Column(modifier = Modifier.padding(start = BadgeSize + 12.dp, top = 2.dp)) {
-                if (estimated != null) {
-                    Text(text = estimated, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                if (marked != null) {
+                    Text(text = marked, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 }
                 if (warned != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,4 +254,23 @@ private fun PhotoRow(number: Int, photo: PhotoCount, share: Float, numbers: Numb
             }
         }
     }
+}
+
+/** Asks once whether the check is really to be deleted: it cannot be brought back. */
+@Composable
+private fun DeleteCheckDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null) },
+        // red like the button that deletes (the theme would paint the icon in its green "success" colour)
+        iconContentColor = MaterialTheme.colorScheme.error,
+        title = { Text(stringResource(R.string.history_delete_title)) },
+        text = { Text(stringResource(R.string.history_delete_text)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.history_delete_confirm), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+    )
 }

@@ -13,8 +13,8 @@ import org.junit.Test
 class ResultTextsTest {
 
     /** The result of [counted] pieces for a puzzle entered as [target], counted in as many photos as the app takes for it. */
-    private fun result(target: Int, counted: Int, estimatedGroups: Int = 0) =
-        resultTexts(target, counted, estimatedGroups, PuzzleViewModel.pilesFor(target))
+    private fun result(target: Int, counted: Int, markedPlaces: Int = 0) =
+        resultTexts(target, counted, markedPlaces, PuzzleViewModel.pilesFor(target))
 
     private fun scannedPlural(counted: Int) = UiText.Plural(R.plurals.result_scanned, counted)
 
@@ -69,10 +69,10 @@ class ResultTextsTest {
     }
 
     @Test
-    fun estimatedGroups_areMentionedWheneverThereAreSome() {
-        assertEquals(UiText.Plural(R.plurals.result_estimate, 1), result(500, 500, 1).notes.last())
-        assertEquals(UiText.Plural(R.plurals.result_estimate, 4), result(500, 480, 4).notes.last())
-        assertTrue(result(500, 480, 0).notes.none { it is UiText.Plural && it.id == R.plurals.result_estimate })
+    fun markedPlaces_areMentionedWheneverThereAreSome() {
+        assertEquals(UiText.Plural(R.plurals.result_marked_places, 1), result(500, 500, 1).notes.last())
+        assertEquals(UiText.Plural(R.plurals.result_marked_places, 4), result(500, 480, 4).notes.last())
+        assertTrue(result(500, 480, 0).notes.none { it is UiText.Plural && it.id == R.plurals.result_marked_places })
     }
 
     // --- the count is what puzzles with this box number often really have: the case of the 204 piece puzzle ----------------
@@ -83,12 +83,11 @@ class ResultTextsTest {
         assertEquals(Outcome.EXACT_VARIANT, texts.outcome)
         assertEquals(UiText.Plural(R.plurals.result_title_exact_variant, 204), texts.title)
         assertEquals(UiText.Plural(R.plurals.result_message_exact_variant, 204, listOf(200, 204)), texts.message)
-        // 200 on the box, 204 scanned, 204 possible (a Ravensburger): the three numbers side by side
+        // 200 on the box, 204 scanned, 204 possible: the three numbers side by side
         assertEquals(listOf(200, 204, 204), texts.figures.map { it.count })
         assertEquals(UiText.Res(R.string.result_figure_possible), texts.figures[2].label)
-        assertEquals(UiText.Res(PuzzleMaker.RAVENSBURGER.nameRes), texts.figures[2].caption)
-        // how to check by hand: 17 x 12 pieces have 54 border pieces
-        assertEquals(UiText.Res(R.string.result_tip_edge_pieces, listOf("17 × 12", 54)), texts.notes.single())
+        // nothing else to say: no tip for a check by hand, no name of a maker
+        assertTrue(texts.notes.isEmpty())
     }
 
     @Test
@@ -125,18 +124,16 @@ class ResultTextsTest {
     }
 
     @Test
-    fun thousand_canBeTheThousandOrTheThousandAndEight_andTheBorderTellsThem() {
+    fun thousand_canBeTheThousandOrTheThousandAndEight() {
         // 5 photos, +-6: 1004 fits 1000 and 1008
         val texts = result(1000, 1004)
         assertEquals(Outcome.EXACT_VARIANT, texts.outcome)
         assertEquals(UiText.Plural(R.plurals.result_title_exact_variant, 1008), texts.title)
-        // 1000 = 40 x 25 has 126 border pieces, 1008 = 36 x 28 has 124
-        assertEquals(UiText.Res(R.string.result_tip_edge_compare, listOf(126, "40 × 25", 1000, 124, "36 × 28", 1008)), texts.notes.single())
         assertEquals(listOf(1000, 1004, 1008), texts.figures.map { it.count })
         // 1010 fits only 1008
         val only1008 = result(1000, 1010)
         assertEquals(Outcome.EXACT_VARIANT, only1008.outcome)
-        assertEquals(UiText.Res(R.string.result_tip_edge_pieces, listOf("36 × 28", 124)), only1008.notes.single())
+        assertTrue(only1008.notes.isEmpty())
         // exactly 1000: all there, but 1008 would mean 8 missing
         val complete = result(1000, 1000)
         assertEquals(Outcome.COMPLETE, complete.outcome)
@@ -144,7 +141,7 @@ class ResultTextsTest {
     }
 
     @Test
-    fun sizesWithoutAKnownGrid_giveNoBorderTip() {
+    fun aBigPuzzleOf3168_isRecognisedWithoutFurtherNotes() {
         val texts = result(3000, 3168)
         assertEquals(Outcome.EXACT_VARIANT, texts.outcome)
         assertEquals(emptyList<UiText>(), texts.notes)
@@ -178,8 +175,7 @@ class ResultTextsTest {
         assertEquals(UiText.Plural(R.plurals.result_title_other_size, 300), texts.title)
         assertEquals(UiText.Res(R.string.result_message_other_size, listOf(200)), texts.message)
         assertEquals(listOf(200, 300, 300), texts.figures.map { it.count })
-        // 20 x 15 pieces have 66 border pieces
-        assertEquals(UiText.Res(R.string.result_tip_edge_pieces, listOf("20 × 15", 66)), texts.notes.single())
+        assertTrue("fewer than entered would be missing pieces, 300 is more", texts.notes.isEmpty())
     }
 
     @Test
@@ -247,23 +243,23 @@ class ResultTextsTest {
 
     @Test
     fun aCheckOfTheHistory_saysWhatItsResultScreenSaid() {
-        // 200 entered, 203 counted in one photo with two places where the number was estimated: 204 may be right
-        val entry = PuzzleHistoryEntry("Puzzle 200", 1L, 200, 203, listOf(PhotoCount(203, clusters = 2)))
+        // 200 entered, 203 counted in one photo with two marked places: 204 may be right
+        val entry = PuzzleHistoryEntry("Puzzle 200", 1L, 200, 203, listOf(PhotoCount(203, markedPlaces = 2)))
         val texts = resultTextsOf(entry)
-        val screen = result(200, 203, estimatedGroups = 2)
+        val screen = result(200, 203, markedPlaces = 2)
         assertEquals(Outcome.EXACT_VARIANT, texts.outcome)
         assertEquals(screen.scanned, texts.scanned)
         assertEquals(screen.title, texts.title)
         assertEquals(screen.message, texts.message)
         assertEquals(screen.notes, texts.notes)
-        assertEquals(UiText.Plural(R.plurals.result_estimate, 2), texts.notes.last())
+        assertEquals(UiText.Plural(R.plurals.result_marked_places, 2), texts.notes.last())
         assertEquals(listOf(200, 203, 204), texts.figures.map { it.count })
 
-        // a check saved before the photos were kept: the same judgement, only without the places that were estimated
+        // a check saved before the photos were kept: the same judgement, only without the marked places
         val earlier = resultTextsOf(PuzzleHistoryEntry("Puzzle 200", 1L, 200, 204))
         assertEquals(Outcome.EXACT_VARIANT, earlier.outcome)
         assertEquals(result(200, 204).notes, earlier.notes)
-        assertTrue(earlier.notes.none { it is UiText.Plural && it.id == R.plurals.result_estimate })
+        assertTrue(earlier.notes.none { it is UiText.Plural && it.id == R.plurals.result_marked_places })
     }
 
     // --- the accuracy of the count ------------------------------------------------------------------------------------------------
@@ -298,11 +294,11 @@ class ResultTextsTest {
 
     @Test
     fun theAccuracyNote_doesNotRepeatTheAdviceOfTheEstimateNote() {
-        val withEstimate = result(150, 147, estimatedGroups = 3)
-        assertEquals(UiText.Plural(R.plurals.result_estimate, 3), withEstimate.notes.last())
-        assertEquals("the estimate note already says to spread the pieces out", UiText.Plural(R.plurals.result_accuracy_missing, 3), withEstimate.notes.first())
-        // without estimated groups the accuracy note is the only one that tells what to do
+        val withMarkedPlaces = result(150, 147, markedPlaces = 3)
+        assertEquals(UiText.Plural(R.plurals.result_marked_places, 3), withMarkedPlaces.notes.last())
+        assertEquals("the note on the marked places already says to spread the pieces out", UiText.Plural(R.plurals.result_accuracy_missing, 3), withMarkedPlaces.notes.first())
+        // without marked places the accuracy note is the only one that tells what to do
         assertTrue(result(150, 147).notes.first() is UiText.Joined)
-        assertNull(result(150, 147).notes.firstOrNull { it is UiText.Plural && it.id == R.plurals.result_estimate })
+        assertNull(result(150, 147).notes.firstOrNull { it is UiText.Plural && it.id == R.plurals.result_marked_places })
     }
 }

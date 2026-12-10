@@ -260,7 +260,7 @@ class PuzzleFlowInstrumentedTest {
             assertEquals(3, restored.calculatedPiles)
             assertEquals(2, restored.currentPileIndex)
             assertEquals(before.countedPieces, restored.countedPieces)
-            assertEquals(before.countedClusters, restored.countedClusters)
+            assertEquals(before.countedMarkedPlaces, restored.countedMarkedPlaces)
             assertEquals("auch die Zahlen der einzelnen Fotos kommen zurück", before.photos, restored.photos)
             assertFalse("das Foto, das gerade ausgewertet wurde, ist weg: die Kamera beginnt neu", restored.isReviewingCurrentPhoto)
 
@@ -292,7 +292,7 @@ class PuzzleFlowInstrumentedTest {
      * analysis advises against it, and confirming it anyway is "continue anyway": the photo is marked as warned.
      */
     private fun PuzzleUiState.asConfirmed() =
-        PhotoCount(currentPieces, currentClusters, warned = currentQualityResult?.isAcceptable == false)
+        PhotoCount(currentPieces, currentMarkedPlaces, warned = currentQualityResult?.isAcceptable == false)
 
     /** The photos of checks that are on the device: the previews, by file name. */
     private fun previewFiles(app: Application): List<String> =

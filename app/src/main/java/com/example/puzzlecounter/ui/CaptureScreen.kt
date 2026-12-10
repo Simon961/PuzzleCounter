@@ -59,6 +59,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -114,6 +117,7 @@ fun CaptureScreen(
     onPickPhoto: (Uri) -> Unit,
     onRetake: () -> Unit,
     onConfirm: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -176,7 +180,8 @@ fun CaptureScreen(
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             },
-            onPickPhoto = onPickPhoto
+            onPickPhoto = onPickPhoto,
+            onBack = onBack
         )
         else -> LiveCamera(uiState, onPhotoCaptured, onPickPhoto)
     }
@@ -200,6 +205,7 @@ private fun CameraPermissionRequest(
     onRequest: () -> Unit,
     onOpenSettings: () -> Unit,
     onPickPhoto: (Uri) -> Unit,
+    onBack: () -> Unit,
 ) {
     val openPhotoPicker = rememberPhotoPicker(onPickPhoto)
     AppBackground(uiState = uiState) {
@@ -218,15 +224,33 @@ private fun CameraPermissionRequest(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(Modifier.height(24.dp))
-            Button(onClick = if (needsSettings) onOpenSettings else onRequest, shape = RoundedCornerShape(50)) {
-                Text(stringResource(if (needsSettings) R.string.camera_permission_open_settings else R.string.camera_permission_grant))
+            Button(
+                onClick = if (needsSettings) onOpenSettings else onRequest,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = RoundedCornerShape(50)
+            ) {
+                Text(
+                    stringResource(if (needsSettings) R.string.camera_permission_open_settings else R.string.camera_permission_grant),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
             Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = openPhotoPicker, shape = RoundedCornerShape(50)) {
+            OutlinedButton(
+                onClick = openPhotoPicker,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(50),
+                colors = quietButtonColors(),
+                border = quietButtonBorder()
+            ) {
                 Icon(Icons.Rounded.FileUpload, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.upload_photo_instead))
+                Text(stringResource(R.string.upload_photo_instead), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
+        }
+        Box(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(4.dp)) {
+            // outside of a top bar nothing sets the colour of the arrow: it would be black on the dark ground
+            BackIcon(onBack, tint = MaterialTheme.colorScheme.onBackground)
         }
     }
 }
@@ -334,9 +358,9 @@ private fun PhotoReview(uiState: PuzzleUiState, onRetake: () -> Unit, onConfirm:
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleMedium
                                     )
-                                    if (uiState.currentClusters > 0) {
+                                    if (uiState.currentMarkedPlaces > 0) {
                                         Text(
-                                            text = pluralStringResource(R.plurals.review_estimated_places, uiState.currentClusters, uiState.currentClusters),
+                                            text = pluralStringResource(R.plurals.review_marked_places, uiState.currentMarkedPlaces, uiState.currentMarkedPlaces),
                                             color = MaterialTheme.colorScheme.onSecondary,
                                             style = MaterialTheme.typography.bodySmall
                                         )
@@ -543,33 +567,34 @@ private fun LiveCamera(uiState: PuzzleUiState, onPhotoCaptured: (Bitmap) -> Unit
                     },
             )
 
-            // Grid and Target
+            // Grid and Target. Sizes in dp: the same look on every screen density (they were pixels, small on a sharp screen).
             val bracketColor = MaterialTheme.colorScheme.primary
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cw = size.width
                 val ch = size.height
-                val color = Color.White.copy(alpha = 0.2f)
-                drawLine(color, start = Offset(cw / 3, 0f), end = Offset(cw / 3, ch), strokeWidth = 2f)
-                drawLine(color, start = Offset(cw * 2 / 3, 0f), end = Offset(cw * 2 / 3, ch), strokeWidth = 2f)
-                drawLine(color, start = Offset(0f, ch / 3), end = Offset(cw, ch / 3), strokeWidth = 2f)
-                drawLine(color, start = Offset(0f, ch * 2 / 3), end = Offset(cw, ch * 2 / 3), strokeWidth = 2f)
+                val gridColor = Color.White.copy(alpha = 0.2f)
+                val gridWidth = 1.dp.toPx()
+                for (i in 1..2) {
+                    drawLine(gridColor, Offset(cw * i / 3, 0f), Offset(cw * i / 3, ch), strokeWidth = gridWidth)
+                    drawLine(gridColor, Offset(0f, ch * i / 3), Offset(cw, ch * i / 3), strokeWidth = gridWidth)
+                }
 
-                // Corner Brackets
-                val bSize = 60f
-                val bThick = 8f
-                val pad = 40f
-                // Top Left
-                drawLine(bracketColor, start = Offset(pad, pad), end = Offset(pad + bSize, pad), strokeWidth = bThick, cap = Stroke.DefaultCap)
-                drawLine(bracketColor, start = Offset(pad, pad), end = Offset(pad, pad + bSize), strokeWidth = bThick, cap = Stroke.DefaultCap)
-                // Top Right
-                drawLine(bracketColor, start = Offset(cw - pad - bSize, pad), end = Offset(cw - pad, pad), strokeWidth = bThick)
-                drawLine(bracketColor, start = Offset(cw - pad, pad), end = Offset(cw - pad, pad + bSize), strokeWidth = bThick)
-                // Bottom Left
-                drawLine(bracketColor, start = Offset(pad, ch - pad), end = Offset(pad + bSize, ch - pad), strokeWidth = bThick)
-                drawLine(bracketColor, start = Offset(pad, ch - pad - bSize), end = Offset(pad, ch - pad), strokeWidth = bThick)
-                // Bottom Right
-                drawLine(bracketColor, start = Offset(cw - pad - bSize, ch - pad), end = Offset(cw - pad, ch - pad), strokeWidth = bThick)
-                drawLine(bracketColor, start = Offset(cw - pad, ch - pad - bSize), end = Offset(cw - pad, ch - pad), strokeWidth = bThick)
+                // Corner brackets: an angle in every corner, one stroke with round ends (the corner is closed)
+                val arm = 24.dp.toPx()
+                val inset = 16.dp.toPx()
+                val bracket = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                fun corner(x: Float, y: Float, towardsRight: Float, towardsBottom: Float) {
+                    val angle = Path().apply {
+                        moveTo(x + towardsRight * arm, y)
+                        lineTo(x, y)
+                        lineTo(x, y + towardsBottom * arm)
+                    }
+                    drawPath(angle, bracketColor, style = bracket)
+                }
+                corner(inset, inset, 1f, 1f)
+                corner(cw - inset, inset, -1f, 1f)
+                corner(inset, ch - inset, 1f, -1f)
+                corner(cw - inset, ch - inset, -1f, -1f)
             }
 
             if (cameraFailed) {

@@ -8,6 +8,7 @@ import androidx.core.graphics.scale
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.puzzlecounter.analyzer.CountingParameters
 import com.example.puzzlecounter.analyzer.DetectionResult
 import com.example.puzzlecounter.analyzer.ImageQualityChecker
 import com.example.puzzlecounter.analyzer.PhotoIssue
@@ -74,6 +75,7 @@ class PuzzleViewModel @JvmOverloads constructor(
     private fun newSessionState() = PuzzleUiState(
         selectedBackgroundId = settingsManager.getBackgroundId(),
         backgroundBrightness = settingsManager.getBackgroundBrightness(),
+        countingParameters = settingsManager.getCountingParameters(),
         history = historyManager.getHistory(),
     )
 
@@ -104,6 +106,19 @@ class PuzzleViewModel @JvmOverloads constructor(
     fun updateBackgroundBrightness(brightness: Float) {
         settingsManager.setBackgroundBrightness(brightness)
         _uiState.update { it.copy(backgroundBrightness = brightness) }
+    }
+
+    /** New thresholds of the count: kept and used from the next photo on. */
+    fun updateCountingParameters(parameters: CountingParameters) {
+        val limited = parameters.limited()
+        settingsManager.setCountingParameters(limited)
+        _uiState.update { it.copy(countingParameters = limited) }
+    }
+
+    /** Back to the recommended thresholds of the count. */
+    fun resetCountingParameters() {
+        settingsManager.resetCountingParameters()
+        _uiState.update { it.copy(countingParameters = CountingParameters.DEFAULT) }
     }
 
     /**
@@ -167,6 +182,7 @@ class PuzzleViewModel @JvmOverloads constructor(
      */
     private fun analyzePhoto(fromGallery: Boolean, photo: (modelSize: Int) -> Bitmap) {
         val generation = checkGeneration.get()
+        val parameters = _uiState.value.countingParameters
         // A photo that is still under review is replaced by this one (a photo from the gallery is chosen again): its
         // preview is not needed any more, and its numbers must not be confirmed with the new photo.
         photoStore.delete(_uiState.value.currentPhotoPath)
@@ -177,7 +193,7 @@ class PuzzleViewModel @JvmOverloads constructor(
                 currentQualityResult = null,
                 currentPhotoPath = null,
                 currentPieces = 0,
-                currentClusters = 0,
+                currentMarkedPlaces = 0,
                 currentPhotoFromGallery = fromGallery
             )
         }
@@ -189,10 +205,10 @@ class PuzzleViewModel @JvmOverloads constructor(
                 val loaded = loadedModel()
                 bitmap = photo(loaded.inputSize)
                 scaled = scaleDown(bitmap, loaded.inputSize)
-                val result = detect(scaled)
+                val result = detect(scaled, parameters)
                 val quality = ImageQualityChecker().checkQuality(
                     scaled,
-                    result.hasHugeStacks,
+                    result.looksStacked,
                     result.typicalPieceEdgeShare,
                     result.pieces.map { it.rect },
                     result.pieceCount,
@@ -205,7 +221,7 @@ class PuzzleViewModel @JvmOverloads constructor(
                         isAnalyzing = false,
                         currentQualityResult = quality,
                         currentPieces = result.pieceCount,
-                        currentClusters = result.clusterCount,
+                        currentMarkedPlaces = result.markedCount,
                         currentPhotoPath = previewPath
                     )
                 }
@@ -266,15 +282,19 @@ class PuzzleViewModel @JvmOverloads constructor(
      * Counts the pieces in [photo]. If the model fails while it runs - a GPU can get lost while the app rests in the
      * background - it is loaded again, this time for the CPU that cannot get lost, and the photo is analysed once more.
      */
-    private fun detect(photo: Bitmap): DetectionResult {
+    private fun detect(photo: Bitmap, parameters: CountingParameters): DetectionResult {
         val current = loadedModel()
         return try {
-            TFLitePieceDetector(current).detectPieces(photo)
+            TFLitePieceDetector(current, parameters).detectPieces(photo)
         } catch (e: Exception) {
             Log.w(TAG, "Erkennung fehlgeschlagen, das Modell wird für die CPU neu geladen", e)
             model = null
-            runCatching { current.close() }
-            TFLitePieceDetector(createModel(allowGpu = false)).detectPieces(photo)
+            try {
+                current.close()
+            } catch (closeFailure: Exception) {
+                Log.w(TAG, "Das alte Modell ließ sich nicht schließen", closeFailure) // it is dropped either way
+            }
+            TFLitePieceDetector(createModel(allowGpu = false), parameters).detectPieces(photo)
         }
     }
 
@@ -287,7 +307,7 @@ class PuzzleViewModel @JvmOverloads constructor(
                 currentPhotoPath = null,
                 currentQualityResult = null,
                 currentPieces = 0,
-                currentClusters = 0,
+                currentMarkedPlaces = 0,
                 currentPhotoFromGallery = false
             )
         }
@@ -304,7 +324,7 @@ class PuzzleViewModel @JvmOverloads constructor(
 
         val photos = state.photos + PhotoCount(
             pieces = state.currentPieces,
-            clusters = state.currentClusters,
+            markedPlaces = state.currentMarkedPlaces,
             // "continue anyway" on a photo that the analysis advised against
             warned = state.currentQualityResult?.isAcceptable == false
         )
@@ -318,7 +338,7 @@ class PuzzleViewModel @JvmOverloads constructor(
                 currentPhotoPath = null,
                 currentQualityResult = null,
                 currentPieces = 0,
-                currentClusters = 0,
+                currentMarkedPlaces = 0,
                 currentPhotoFromGallery = false
             )
         }
@@ -342,6 +362,12 @@ class PuzzleViewModel @JvmOverloads constructor(
         )
         val history = historyManager.getHistory()
         _uiState.update { it.copy(history = history) }
+    }
+
+    /** Removes one check from the history (the user confirmed it on its detail screen). */
+    fun deleteHistoryEntry(date: Long) {
+        historyManager.deleteEntry(date)
+        _uiState.update { it.copy(history = historyManager.getHistory()) }
     }
 
     /**

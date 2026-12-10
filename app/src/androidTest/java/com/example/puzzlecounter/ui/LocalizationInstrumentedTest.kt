@@ -75,15 +75,19 @@ class LocalizationInstrumentedTest {
     /** Fills every placeholder of every text and plural with a value of its type, in every language. */
     @Test
     fun everyTextOfEveryLanguage_canBeFilledIn() {
-        // %1$d, %d, %1$,d (with the grouping of the language), %2$s ...: the number gives the position
-        val placeholder = Regex("""%(?:(\d+)\$)?[-#+ 0,(]*\d*([ds])""")
+        // %1$d, %d, %1$,d (with the grouping of the language), %2$s, %1$.2f ...: the number gives the position
+        val placeholder = Regex("""%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([dsf])""")
         fun argsFor(raw: String): Array<Any> {
             val found = placeholder.findAll(raw).toList()
             val count = found.maxOfOrNull { m -> m.groupValues[1].toIntOrNull() ?: (found.indexOf(m) + 1) } ?: 0
             val args = Array<Any>(count) { "x" }
             found.forEachIndexed { i, m ->
                 val position = (m.groupValues[1].toIntOrNull() ?: (i + 1)) - 1
-                args[position] = if (m.groupValues[2] == "d") 12_345 else "x"
+                args[position] = when (m.groupValues[2]) {
+                    "d" -> 12_345
+                    "f" -> 1.25f
+                    else -> "x"
+                }
             }
             return args
         }
@@ -113,7 +117,7 @@ class LocalizationInstrumentedTest {
         val APP_TEXT_PREFIXES = listOf(
             "app", "action", "settings", "upload_photo", "start", "history", "selection",
             "instruction", "result", "camera", "capture", "torch", "take_photo", "review", "analyzing", "issue", "frame",
-            "background", "info", "language", "pieces", "maker",
+            "background", "info", "language", "pieces", "counting",
         )
     }
 }

@@ -86,7 +86,7 @@ fun ResultScreen(uiState: PuzzleUiState, onClose: () -> Unit) {
     // Closing ends the check and clears its state at once, while this screen is still sliding away: it keeps showing
     // the result it was opened with (and does not, for a moment, show an empty check as a perfect one).
     val check = remember { uiState }
-    val texts = resultTexts(check.targetPieceCount, check.countedPieces, check.countedClusters, check.calculatedPiles)
+    val texts = resultTexts(check.targetPieceCount, check.countedPieces, check.countedMarkedPlaces, check.calculatedPiles)
     val look = texts.outcome.look()
     val haptic = LocalHapticFeedback.current
     val isComplete = texts.outcome == Outcome.COMPLETE
@@ -138,14 +138,19 @@ fun ResultScreen(uiState: PuzzleUiState, onClose: () -> Unit) {
     }
 }
 
-/** The top of a screen that is left by closing it: the X in the upper right corner. */
+/**
+ * The top of a screen that is left by closing it: the X in the upper right corner, and - if given - a [leading] action
+ * in the upper left one.
+ */
 @Composable
-internal fun CloseBar(onClose: () -> Unit) {
+internal fun CloseBar(onClose: () -> Unit, leading: (@Composable () -> Unit)? = null) {
     val haptic = LocalHapticFeedback.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.End
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        leading?.invoke()
+        Spacer(Modifier.weight(1f))
         FilledTonalIconButton(
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -202,7 +207,7 @@ private val FigurePadding = 8.dp
 
 /**
  * The entered, the scanned and the possible number next to each other. Where something would not fit into its card
- * (a long number such as 12.096 or a word such as "Ravensburger" on a narrow screen or with a large font) they are put
+ * (a long number such as 12.096 or a long word of the label on a narrow screen or with a large font) they are put
  * one below the other instead, so that no number is cut off and no word is broken.
  */
 @Composable
@@ -212,12 +217,10 @@ internal fun Figures(figures: List<ResultFigure>) {
     val format = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val numbers = figures.map { format.format(it.count) }
     val labels = figures.map { it.label.asString() }
-    val captions = figures.map { it.caption?.asString() }
 
     val measurer = rememberTextMeasurer()
     val numberStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
     val labelStyle = MaterialTheme.typography.labelMedium
-    val captionStyle = MaterialTheme.typography.labelSmall
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val cardInnerWidth = with(LocalDensity.current) {
@@ -227,8 +230,7 @@ internal fun Figures(figures: List<ResultFigure>) {
         fun widestWordOf(text: String, style: TextStyle) = text.split(' ').maxOf { widthOf(it, style) }
         val sideBySide = figures.indices.all { i ->
             widthOf(numbers[i], numberStyle) <= cardInnerWidth &&
-                widestWordOf(labels[i], labelStyle) <= cardInnerWidth &&
-                (captions[i]?.let { widestWordOf(it, captionStyle) } ?: 0) <= cardInnerWidth
+                widestWordOf(labels[i], labelStyle) <= cardInnerWidth
         }
 
         if (sideBySide) {
@@ -237,13 +239,13 @@ internal fun Figures(figures: List<ResultFigure>) {
                 horizontalArrangement = Arrangement.spacedBy(FigureGap)
             ) {
                 for (i in figures.indices) {
-                    FigureCard(labels[i], numbers[i], captions[i], figures[i].highlighted, stacked = false, modifier = Modifier.weight(1f).fillMaxHeight())
+                    FigureCard(labels[i], numbers[i], figures[i].highlighted, stacked = false, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(FigureGap)) {
                 for (i in figures.indices) {
-                    FigureCard(labels[i], numbers[i], captions[i], figures[i].highlighted, stacked = true, modifier = Modifier.fillMaxWidth())
+                    FigureCard(labels[i], numbers[i], figures[i].highlighted, stacked = true, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -251,7 +253,7 @@ internal fun Figures(figures: List<ResultFigure>) {
 }
 
 @Composable
-private fun FigureCard(label: String, number: String, caption: String?, highlighted: Boolean, stacked: Boolean, modifier: Modifier) {
+private fun FigureCard(label: String, number: String, highlighted: Boolean, stacked: Boolean, modifier: Modifier) {
     Surface(
         // read as one: "Scanned 203"
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -265,10 +267,7 @@ private fun FigureCard(label: String, number: String, caption: String?, highligh
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    caption?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
+                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 Text(number, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
@@ -280,9 +279,6 @@ private fun FigureCard(label: String, number: String, caption: String?, highligh
             ) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
                 Text(number, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                caption?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2)
-                }
             }
         }
     }

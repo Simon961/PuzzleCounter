@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English (default for every other language) texts of Piece Counter. Keep the keys and placeholders the same in every language file (checked by StringResourcesTest). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- The same in every language: the name of the app, each language in its own language and the brand names of puzzle makers. -->
+    <!-- The same in every language: the name of the app and each language in its own language. -->
     <string name="app_name" translatable="false">Piece Counter</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_german" translatable="false">Deutsch</string>
     <string name="language_spanish" translatable="false">Español</string>
     <string name="language_russian" translatable="false">Русский</string>
     <string name="language_french" translatable="false">Français</string>
-    <string name="maker_ravensburger" translatable="false">Ravensburger</string>
-    <string name="maker_educa" translatable="false">Educa</string>
-    <string name="maker_clementoni" translatable="false">Clementoni</string>
-    <string name="maker_grafika" translatable="false">Grafika</string>
-    <string name="maker_dowdle" translatable="false">Dowdle</string>
-
 
     <string name="action_back">Back</string>
     <string name="action_next">Next</string>
@@ -33,6 +27,10 @@
     <string name="history_detail_photo_number">Photo %1$d</string>
     <string name="history_detail_photo_warned">Kept despite a quality warning</string>
     <string name="history_detail_photos_unknown">The counts of the single photos were not saved for this check.</string>
+    <string name="history_delete">Delete check</string>
+    <string name="history_delete_title">Delete this check?</string>
+    <string name="history_delete_text">It will be removed from the history. This cannot be undone.</string>
+    <string name="history_delete_confirm">Delete</string>
 
     <string name="selection_title">Choose size</string>
     <string name="selection_custom_label">Or enter your own number</string>
@@ -42,7 +40,7 @@
     <string name="instruction_preparation">Preparation</string>
     <string name="instruction_single_pile">All pieces fit in one photo. Spread them out flat with a little space between them.</string>
     <string name="instruction_important">Important: spread every pile out completely flat. Pieces must not be stacked and should not touch if possible.</string>
-    <string name="instruction_square_frame">Only the square frame is photographed and analyzed. All pieces of a pile must lie completely inside it. You can also upload an existing photo (icon next to the button).</string>
+    <string name="instruction_square_frame">Only the square frame is photographed and analyzed. All pieces of a pile must lie completely inside it.</string>
     <string name="instruction_start_scan">Start scanner</string>
 
     <string name="result_title_complete">Perfect!</string>
@@ -56,8 +54,6 @@
     <string name="result_figure_scanned">Scanned</string>
     <string name="result_figure_possible">Possible</string>
     <string name="result_message_other_size">You selected %1$,d. Did you choose the right puzzle size? Please check the piece count on the box.</string>
-    <string name="result_tip_edge_pieces">To check, count the edge pieces including the 4 corners: for a %1$s grid there are %2$d.</string>
-    <string name="result_tip_edge_compare">To tell the sizes apart, count the edge pieces including the 4 corners: %1$d → %3$,d (grid %2$s), %4$d → %6$,d (grid %5$s).</string>
 
     <string name="camera_permission_needed">To photograph the puzzle pieces, the app needs access to the camera.</string>
     <string name="camera_permission_denied">Camera access was denied. You can allow it in the app settings.</string>
@@ -106,10 +102,12 @@
     <string name="frame_square_description">Square: move and zoom the photo</string>
 
     <string name="settings_background_title">Background &amp; appearance</string>
-    <string name="settings_background_summary">Choose an image and adjust the brightness</string>
+    <string name="settings_background_summary">Image and brightness</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_info_title">About &amp; legal</string>
     <string name="settings_info_summary">Version, privacy &amp; licenses</string>
+    <string name="settings_counting_title">Counting (for testing)</string>
+    <string name="settings_counting_summary">Thresholds of the piece detection</string>
 
     <string name="language_system_default">System default</string>
 
@@ -122,6 +120,20 @@
     <string name="background_tech_symmetry">Tech symmetry</string>
     <string name="background_obsidian_edges">Obsidian edges</string>
     <string name="background_dice_board">Dice &amp; board</string>
+
+    <string name="counting_title">Counting parameters</string>
+    <string name="counting_intro">Provisional settings for testing. Every change is kept at once and applies from the next photo on.</string>
+    <string name="counting_confidence_title">Minimum confidence</string>
+    <string name="counting_confidence_text">How sure the model must be before something counts as a piece. Lower finds more, but also wrong ones; higher misses uncertain pieces. Recommended: 0.40.</string>
+    <string name="counting_nms_title">Duplicate detections</string>
+    <string name="counting_nms_text">From how much overlap of their boxes two detections count as the same piece. Lower can lose pieces lying close together; higher can count one piece twice. Recommended: 0.45.</string>
+    <string name="counting_duplicate_title">Part inside a piece</string>
+    <string name="counting_duplicate_text">From what share inside a larger piece an object is taken as a part of it and not counted. Lower also removes pieces lying partly under others; higher counts more fragments as pieces. Recommended: 0.50.</string>
+    <string name="counting_oversized_title">Mark large objects</string>
+    <string name="counting_oversized_text">From how many times the size of a typical piece an object is marked orange, because pieces probably lie on top of each other there. It still counts as one piece. Recommended: 1.5×.</string>
+    <string name="counting_reset">Reset to recommended values</string>
+    <string name="counting_value_plain" translatable="false">%1$.2f</string>
+    <string name="counting_value_factor" translatable="false">%1$.1f×</string>
 
     <string name="info_title">About Piece Counter</string>
     <string name="info_version">Version %1$s (build %2$d)</string>
@@ -164,9 +176,6 @@
     <string name="info_license_state_expanded">Expanded</string>
     <string name="info_license_state_collapsed">Collapsed</string>
 
-    <string name="maker_us_standard">US standard</string>
-    <string name="maker_various">Various brands</string>
-
     <!-- Plurals: the number that selects the form is also inserted as %d. -->
     <plurals name="pieces_word" tools:ignore="ImpliedQuantity">
         <item quantity="one">piece</item>
@@ -196,9 +205,9 @@
         <item quantity="one">%,d piece more than stated was counted.</item>
         <item quantity="other">%,d pieces more than stated were counted.</item>
     </plurals>
-    <plurals name="result_estimate">
-        <item quantity="one">In %d place, pieces lay on top of each other or touched – the number there is estimated. For an exact result, lay the pieces out with some space between them.</item>
-        <item quantity="other">In %d places, pieces lay on top of each other or touched – the number there is estimated. For an exact result, lay the pieces out with some space between them.</item>
+    <plurals name="result_marked_places">
+        <item quantity="one">At %d place, pieces probably lay on top of each other: it was counted as one piece, so there may be more. For an exact result, lay the pieces out with some space between them and count again.</item>
+        <item quantity="other">At %d places, pieces probably lay on top of each other: each was counted as one piece, so there may be more. For an exact result, lay the pieces out with some space between them and count again.</item>
     </plurals>
     <plurals name="result_accuracy_missing">
         <item quantity="one">The difference is within the counting accuracy (about ±%d piece): possibly nothing is missing.</item>
@@ -208,9 +217,13 @@
         <item quantity="one">The difference is within the counting accuracy (about ±%d piece): possibly there are no more pieces than stated.</item>
         <item quantity="other">The difference is within the counting accuracy (about ±%d pieces): possibly there are no more pieces than stated.</item>
     </plurals>
-    <plurals name="review_estimated_places">
-        <item quantity="one">%d place with overlapping pieces – estimated there</item>
-        <item quantity="other">%d places with overlapping pieces – estimated there</item>
+    <plurals name="review_marked_places">
+        <item quantity="one">%d place marked in orange: pieces probably lie on top of each other there – there may be more</item>
+        <item quantity="other">%d places marked in orange: pieces probably lie on top of each other there – there may be more</item>
+    </plurals>
+    <plurals name="history_detail_marked_places">
+        <item quantity="one">%d place where pieces probably lay on top of each other – there may be more</item>
+        <item quantity="other">%d places where pieces probably lay on top of each other – there may be more</item>
     </plurals>
     <plurals name="result_scanned">
         <item quantity="one">%,d piece scanned</item>

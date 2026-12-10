@@ -30,12 +30,12 @@ data class QualityResult(val issue: PhotoIssue? = null) {
     val isAcceptable: Boolean get() = issue == null
 }
 
-/** Cheap sanity checks of a photo (stacked pieces, brightness, sharpness) before the user confirms it. */
+/** Cheap sanity checks of a photo (brightness, sharpness, size of the pieces, heaps) before the user confirms it. */
 class ImageQualityChecker {
 
     /**
-     * The first problem found. Light, sharpness and the size of the pieces come before [hasHugeStacks]: a dark, blurry
-     * or distant photo makes the detector merge pieces into blobs, so stacks seen in it are a symptom, not the cause.
+     * The first problem found. Light, sharpness and the size of the pieces come before [looksStacked]: a dark, blurry
+     * or distant photo makes the model merge pieces into one object, so stacks seen in it are a symptom, not the cause.
      * [pieceEdgeShare] is [DetectionResult.typicalPieceEdgeShare], null if unknown. [pieceBoxes] are the boxes of the
      * pieces the detector found, in pixels of [bitmap] ([DetectedPiece.rect]): where the pieces cover little of the
      * photo, light and sharpness are judged there and not over the empty table around them (see [PhotoMeasuring]).
@@ -45,16 +45,16 @@ class ImageQualityChecker {
      */
     fun checkQuality(
         bitmap: Bitmap,
-        hasHugeStacks: Boolean,
+        looksStacked: Boolean,
         pieceEdgeShare: Float? = null,
         pieceBoxes: List<Rect> = emptyList(),
         pieceCount: Int? = null,
-    ): QualityResult = decide(measure(bitmap, pieceBoxes), hasHugeStacks, pieceEdgeShare, pieceCount)
+    ): QualityResult = decide(measure(bitmap, pieceBoxes), looksStacked, pieceEdgeShare, pieceCount)
 
     /** The verdict on [measurements]; the first problem in the order of [checkQuality]. */
     internal fun decide(
         measurements: PhotoMeasurements,
-        hasHugeStacks: Boolean,
+        looksStacked: Boolean,
         pieceEdgeShare: Float?,
         pieceCount: Int? = null,
     ): QualityResult =
@@ -64,7 +64,7 @@ class ImageQualityChecker {
             measurements.sharpness < MIN_SHARPNESS -> QualityResult(PhotoIssue.BLURRY)
             pieceCount == 0 -> QualityResult(PhotoIssue.NO_PIECES_FOUND)
             pieceEdgeShare != null && pieceEdgeShare < MIN_PIECE_EDGE_SHARE -> QualityResult(PhotoIssue.PIECES_TOO_SMALL)
-            hasHugeStacks -> QualityResult(PhotoIssue.STACKED_PIECES)
+            looksStacked -> QualityResult(PhotoIssue.STACKED_PIECES)
             else -> QualityResult()
         }
 

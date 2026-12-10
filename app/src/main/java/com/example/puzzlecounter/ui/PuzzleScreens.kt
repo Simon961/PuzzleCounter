@@ -21,11 +21,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Settings
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.example.puzzlecounter.R
 import kotlin.math.ceil
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Date
 
 /**
@@ -61,6 +64,21 @@ import java.util.Date
  * window. The background itself always fills it.
  */
 internal val MaxContentWidth = 600.dp
+
+/** The colours of the quieter one of two buttons: light text, and an outline in the blue of the main button (visible on the dark ground). */
+@Composable
+internal fun quietButtonColors() = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+
+@Composable
+internal fun quietButtonBorder() = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+
+/** The arrow in the top left corner of a screen that leads back (the screens have the same one, in the same place). */
+@Composable
+internal fun BackIcon(onBack: () -> Unit, tint: Color = LocalContentColor.current) {
+    IconButton(onClick = onBack) {
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = tint)
+    }
+}
 
 @Composable
 fun AppBackground(uiState: PuzzleUiState, content: @Composable () -> Unit) {
@@ -249,12 +267,15 @@ private const val MAX_PIECE_COUNT_DIGITS = 5
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectionScreen(uiState: PuzzleUiState, onNextClicked: (Int) -> Unit) {
+fun SelectionScreen(uiState: PuzzleUiState, onNextClicked: (Int) -> Unit, onBack: () -> Unit) {
     var customCount by rememberSaveable { mutableStateOf("") }
     var selectedSize by rememberSaveable { mutableStateOf<Int?>(null) }
     val haptic = LocalHapticFeedback.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    // the sizes with the grouping of the language of the app, like every other number of the app (1 000, 1.000, 1,000)
+    val locale = LocalConfiguration.current.locales[0]
+    val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
 
     val count = selectedSize ?: customCount.toIntOrNull()?.takeIf { it > 0 }
 
@@ -266,7 +287,13 @@ fun SelectionScreen(uiState: PuzzleUiState, onNextClicked: (Int) -> Unit) {
 
     AppBackground(uiState = uiState) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text(stringResource(R.string.selection_title), fontWeight = FontWeight.Bold) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)) },
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.selection_title), fontWeight = FontWeight.Bold) },
+                    navigationIcon = { BackIcon(onBack) },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            },
             containerColor = Color.Transparent,
             // A tap on the empty screen ends the input; a tap that a card or the text field takes is theirs (no ripple, no click semantics)
             modifier = Modifier.imePadding().pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
@@ -311,7 +338,7 @@ fun SelectionScreen(uiState: PuzzleUiState, onNextClicked: (Int) -> Unit) {
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = size.toString(),
+                                    text = numbers.format(size),
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
@@ -375,13 +402,19 @@ fun SelectionScreen(uiState: PuzzleUiState, onNextClicked: (Int) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InstructionScreen(uiState: PuzzleUiState, onStartScan: () -> Unit, onPickPhoto: (Uri) -> Unit) {
+fun InstructionScreen(uiState: PuzzleUiState, onStartScan: () -> Unit, onPickPhoto: (Uri) -> Unit, onBack: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val openPhotoPicker = rememberPhotoPicker(onPickPhoto)
 
     AppBackground(uiState = uiState) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text(stringResource(R.string.instruction_title), fontWeight = FontWeight.Bold) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)) },
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.instruction_title), fontWeight = FontWeight.Bold) },
+                    navigationIcon = { BackIcon(onBack) },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            },
             containerColor = Color.Transparent
         ) { padding ->
             Column(
@@ -397,14 +430,14 @@ fun InstructionScreen(uiState: PuzzleUiState, onStartScan: () -> Unit, onPickPho
                     Spacer(Modifier.height(16.dp))
                     ElevatedCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)),
+                        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(modifier = Modifier.padding(24.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(12.dp))
-                                Text(stringResource(R.string.instruction_preparation), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.instruction_preparation), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                             }
                             Spacer(Modifier.height(16.dp))
 
@@ -424,19 +457,21 @@ fun InstructionScreen(uiState: PuzzleUiState, onStartScan: () -> Unit, onPickPho
                             }
                             Spacer(modifier = Modifier.height(24.dp))
 
+                            // a hint, not an error: the warning colour (amber) as accent, the text light so that it reads well
                             Surface(
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
                                 shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-                                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
                                     Spacer(Modifier.width(12.dp))
                                     Text(
                                         text = stringResource(R.string.instruction_important),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.error,
-                                        fontWeight = FontWeight.Bold
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
@@ -451,29 +486,37 @@ fun InstructionScreen(uiState: PuzzleUiState, onStartScan: () -> Unit, onPickPho
                     Spacer(Modifier.height(16.dp))
                 }
 
-                Row(
+                // Two ways to a photo, each with its name: the camera first, a photo of the gallery as the quieter one
+                Column(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onStartScan()
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         shape = RoundedCornerShape(50)
                     ) {
                         Icon(Icons.Rounded.CameraAlt, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.instruction_start_scan), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
-                    UploadPhotoButton(
+                    OutlinedButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             openPhotoPicker()
-                        }
-                    )
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = quietButtonColors(),
+                        border = quietButtonBorder()
+                    ) {
+                        Icon(Icons.Rounded.FileUpload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.upload_photo), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }

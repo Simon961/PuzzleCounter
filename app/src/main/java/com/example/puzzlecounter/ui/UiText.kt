@@ -10,8 +10,8 @@ import androidx.compose.ui.res.stringResource
  * A text of the app that is only turned into words where it is shown, so that it follows the language of the app.
  * Lets texts be put together outside of Compose (and checked in plain unit tests) without a language.
  *
- * The arguments of a text are numbers (shown with the grouping of the language if the text says `%,d`), strings
- * that need no translation, or other [UiText]s such as the name of a maker.
+ * The arguments of a text are numbers (shown with the grouping of the language if the text says `%,d`) or strings
+ * that need no translation.
  */
 internal sealed interface UiText {
     data class Res(@param:StringRes val id: Int, val args: List<Any> = emptyList()) : UiText
@@ -28,11 +28,8 @@ internal sealed interface UiText {
 }
 
 @Composable
-private fun List<Any>.resolved(): Array<Any> = map { if (it is UiText) it.asString() else it }.toTypedArray()
-
-@Composable
 internal fun UiText.asString(): String = when (this) {
-    is UiText.Res -> stringResource(id, *args.resolved())
-    is UiText.Plural -> pluralStringResource(id, count, *args.resolved())
+    is UiText.Res -> stringResource(id, *args.toTypedArray())
+    is UiText.Plural -> pluralStringResource(id, count, *args.toTypedArray())
     is UiText.Joined -> parts.map { it.asString() }.joinToString(" ")
 }

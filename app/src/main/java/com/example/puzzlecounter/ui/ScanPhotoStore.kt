@@ -28,10 +28,8 @@ open class ScanPhotoStore(context: Context) {
     private val dir = File(context.cacheDir, DIR_NAME)
 
     /**
-     * Writes the preview of [photo] and returns the path of the file. The numbers run from top to bottom and from
-     * left to right (in rows as tall as a piece); a group of overlapping pieces carries the numbers of all pieces it
-     * stands for ("18-20"), the last number is the total. Thin outlines mark blobs that lie on a larger one and are
-     * counted with it, so that the count can be checked by eye.
+     * Writes the preview of [photo] and returns the path of the file: every counted piece outlined once and numbered
+     * once (see [annotatedCopy]), so that the count can be checked by eye.
      */
     open fun save(photo: Bitmap, result: DetectionResult): String {
         // The picture comes first: if there is not enough memory for it, no empty file is left behind.
@@ -67,46 +65,41 @@ open class ScanPhotoStore(context: Context) {
         dir.listFiles()?.forEach { if (!it.delete() && it.exists()) Log.w(TAG, "Vorschau konnte nicht gelöscht werden: ${it.name}") }
     }
 
+    /**
+     * The photo with every counted piece outlined and numbered: one outline and one number for each piece, nothing for
+     * what is not counted. The numbers run in reading order (rows as tall as a typical piece, each from left to right),
+     * so the last one is the total; each stands at the point of its piece that lies farthest from the border, in a size
+     * that follows the size of the pieces. Marked pieces (probably several on top of each other, counted as one, see
+     * `PieceCounting`) are outlined in amber.
+     */
     private fun annotatedCopy(original: Bitmap, result: DetectionResult): Bitmap {
         val bmp = original.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(bmp)
 
+        val typicalArea = result.typicalPieceArea ?: result.pieces.map { it.area }.sorted().let { it.getOrElse(it.size / 2) { 0 } }.toFloat()
+        val typicalEdge = sqrt(typicalArea).coerceAtLeast(1f)
+
         val shadow = strokePaint(Color.BLACK, 5f)
-        val singleFill = fillPaint(SINGLE_COLOR, 28)
-        val singleStroke = strokePaint(SINGLE_COLOR, 2.5f)
-        val clusterFill = fillPaint(CLUSTER_COLOR, 50)
-        val clusterStroke = strokePaint(CLUSTER_COLOR, 3.5f)
-        val insideStroke = strokePaint(INSIDE_COLOR, 2f)
-        val numberText = textPaint(15f).apply { typeface = Typeface.DEFAULT_BOLD }
+        val pieceFill = fillPaint(PIECE_COLOR, 28)
+        val pieceStroke = strokePaint(PIECE_COLOR, 2.5f)
+        val markedFill = fillPaint(MARKED_COLOR, 60)
+        val markedStroke = strokePaint(MARKED_COLOR, 4f)
+        val numberText = textPaint((typicalEdge * NUMBER_SIZE_PER_EDGE).coerceIn(MIN_NUMBER_SIZE, MAX_NUMBER_SIZE)).apply {
+            typeface = Typeface.DEFAULT_BOLD
+        }
 
-        val medianArea = result.pieces.map { it.area }.sorted().let { it.getOrElse(it.size / 2) { 0 } }
-        val rowHeight = sqrt(medianArea.toFloat()).coerceAtLeast(1f)
-        val inReadingOrder = result.pieces.sortedWith(compareBy({ (it.rect.exactCenterY() / rowHeight).toInt() }, { it.rect.exactCenterX() }))
-
-        var number = 1
+        val inReadingOrder = result.pieces.sortedWith(compareBy({ (it.labelY / typicalEdge).toInt() }, { it.labelX }))
+        // All outlines first, then all numbers: an outline must not cover the number of a neighbour.
         for (piece in inReadingOrder) {
-            val label = when (piece.pieceCount) {
-                0 -> null
-                1 -> "$number"
-                else -> "$number-${number + piece.pieceCount - 1}"
-            }
-            when (piece.pieceCount) {
-                0 -> canvas.drawPath(piece.path, insideStroke)
-                1 -> {
-                    canvas.drawPath(piece.path, singleFill)
-                    canvas.drawPath(piece.path, shadow)
-                    canvas.drawPath(piece.path, singleStroke)
-                }
-                else -> {
-                    canvas.drawPath(piece.path, clusterFill)
-                    canvas.drawPath(piece.path, shadow)
-                    canvas.drawPath(piece.path, clusterStroke)
-                }
-            }
-            if (label != null) {
-                canvas.drawText(label, piece.rect.exactCenterX() - numberText.measureText(label) / 2f, piece.rect.exactCenterY() + numberText.textSize / 3f, numberText)
-            }
-            number += piece.pieceCount
+            canvas.drawPath(piece.path, if (piece.marked) markedFill else pieceFill)
+            canvas.drawPath(piece.path, shadow)
+            canvas.drawPath(piece.path, if (piece.marked) markedStroke else pieceStroke)
+        }
+        val metrics = numberText.fontMetrics
+        val baselineShift = -(metrics.ascent + metrics.descent) / 2f
+        inReadingOrder.forEachIndexed { index, piece ->
+            val number = (index + 1).toString()
+            canvas.drawText(number, piece.labelX - numberText.measureText(number) / 2f, piece.labelY + baselineShift, numberText)
         }
         return bmp
     }
@@ -125,8 +118,12 @@ open class ScanPhotoStore(context: Context) {
         const val DIR_NAME = "scan_photos"
         private const val JPEG_QUALITY = 92
 
-        private const val SINGLE_COLOR = 0xFF00FF66.toInt()
-        private const val CLUSTER_COLOR = 0xFFFFB300.toInt()
-        private const val INSIDE_COLOR = 0xFFFF00D4.toInt()
+        private const val PIECE_COLOR = 0xFF00FF66.toInt()
+        private const val MARKED_COLOR = 0xFFFFB300.toInt()
+
+        /** The numbers are this share of a typical piece's edge high (about 15 px on a pile of 200 pieces at 1024 px). */
+        private const val NUMBER_SIZE_PER_EDGE = 0.4f
+        private const val MIN_NUMBER_SIZE = 12f
+        private const val MAX_NUMBER_SIZE = 40f
     }
 }

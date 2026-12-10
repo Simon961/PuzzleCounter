@@ -39,35 +39,6 @@ class PuzzleSizesTest {
     }
 
     @Test
-    fun aGrid_alwaysMakesTheExactCount_andItsBorderFollowsTheFormula() {
-        // columns x rows = exact count, border = 2 x (columns + rows) - 4 (checked against the table: border pieces including the 4 corners)
-        val borders = mapOf(104 to 38, 204 to 54, 300 to 66, 500 to 86, 750 to 106, 1000 to 126, 1008 to 124, 1530 to 154, 2000 to 176, 4000 to 256)
-        for (size in PuzzleSizes.all) {
-            val grid = size.grid ?: continue
-            assertEquals("$grid", size.exactCount, grid.columns * grid.rows)
-            assertEquals("${size.exactCount}", borders.getValue(size.exactCount), grid.edgePieces)
-            assertTrue("a puzzle has more inner pieces than border pieces from 100 on... ${size.exactCount}", size.exactCount - grid.edgePieces > 0)
-        }
-        assertEquals(borders.keys, PuzzleSizes.all.filter { it.grid != null }.map { it.exactCount }.toSet())
-    }
-
-    @Test
-    fun theGrids_areNotGivenWhereMoreThanOneFits() {
-        for (count in listOf(3168, 5040, 9120, 12096, 13224, 18240)) {
-            assertNull("$count", PuzzleSizes.withExactCount(count)!!.grid)
-        }
-    }
-
-    @Test
-    fun aRavensburgerThousand_hasThirtySixTimesTwentyEightPieces() {
-        val ravensburger = PuzzleSizes.withExactCount(1008)!!
-        assertEquals(PuzzleMaker.RAVENSBURGER, ravensburger.maker)
-        assertEquals("36 × 28", ravensburger.grid.toString())
-        assertEquals(124, ravensburger.grid!!.edgePieces)
-        assertEquals(126, PuzzleSizes.withExactCount(1000)!!.grid!!.edgePieces)
-    }
-
-    @Test
     fun variants_areThePuzzlesThatReallyHaveAnotherNumber() {
         fun variants(box: Int) = PuzzleSizes.variantsOf(box).map { it.exactCount }
         assertEquals(listOf(104), variants(100))
@@ -104,10 +75,9 @@ class PuzzleSizesTest {
     }
 
     @Test
-    fun theBrands_areKnown() {
-        assertEquals(PuzzleMaker.CLEMENTONI, PuzzleSizes.withExactCount(13224)!!.maker)
-        assertEquals(PuzzleMaker.DOWDLE, PuzzleSizes.withExactCount(60_000)!!.maker)
-        assertEquals(PuzzleMaker.GRAFIKA, PuzzleSizes.withExactCount(54_000)!!.maker)
+    fun theSizes_areKnownByTheirExactCount() {
+        assertNotNull(PuzzleSizes.withExactCount(13224))
+        assertNotNull(PuzzleSizes.withExactCount(60_000))
         assertNotNull(PuzzleSizes.withExactCount(750))
         assertNull(PuzzleSizes.withExactCount(200))
     }

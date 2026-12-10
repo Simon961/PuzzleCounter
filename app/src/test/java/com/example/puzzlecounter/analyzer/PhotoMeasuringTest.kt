@@ -53,7 +53,7 @@ class PhotoMeasuringTest {
     private fun measure(plane: GrayPlane, boxes: List<PieceBox>, photoSize: Int = plane.width) =
         PhotoMeasuring.measure(plane, photoSize, photoSize, boxes)
 
-    private fun verdict(m: PhotoMeasurements) = checker.decide(m, hasHugeStacks = false, pieceEdgeShare = null).issue
+    private fun verdict(m: PhotoMeasurements) = checker.decide(m, looksStacked = false, pieceEdgeShare = null).issue
 
     // ------------------------------------------------------------------ the whole photo, as before
 
@@ -285,7 +285,7 @@ class PhotoMeasuringTest {
     @Test
     fun aPhotoWithoutAnyPiece_isNotAcceptable_butNamesLightAndSharpnessFirst() {
         fun issue(luminance: Int, sharpness: Double, pieces: Int?) =
-            checker.decide(PhotoMeasurements(luminance, sharpness), hasHugeStacks = false, pieceEdgeShare = null, pieceCount = pieces).issue
+            checker.decide(PhotoMeasurements(luminance, sharpness), looksStacked = false, pieceEdgeShare = null, pieceCount = pieces).issue
 
         assertEquals(PhotoIssue.NO_PIECES_FOUND, issue(150, 1400.0, 0))
         assertEquals(PhotoIssue.TOO_DARK, issue(30, 1400.0, 0))
@@ -296,6 +296,6 @@ class PhotoMeasuringTest {
         assertNull(issue(150, 1400.0, 200))
         assertNull(issue(150, 1400.0, null))
         // the size of the pieces and the heaps are only judged where there are pieces
-        assertEquals(PhotoIssue.NO_PIECES_FOUND, checker.decide(PhotoMeasurements(150, 1400.0), hasHugeStacks = true, pieceEdgeShare = 0.01f, pieceCount = 0).issue)
+        assertEquals(PhotoIssue.NO_PIECES_FOUND, checker.decide(PhotoMeasurements(150, 1400.0), looksStacked = true, pieceEdgeShare = 0.01f, pieceCount = 0).issue)
     }
 }

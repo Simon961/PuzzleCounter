@@ -20,6 +20,10 @@
     <string name="history_detail_photo_number">Foto %1$d</string>
     <string name="history_detail_photo_warned">Conservada a pesar de un aviso de calidad</string>
     <string name="history_detail_photos_unknown">Los recuentos de cada foto no se guardaron para esta revisión.</string>
+    <string name="history_delete">Eliminar comprobación</string>
+    <string name="history_delete_title">¿Eliminar esta comprobación?</string>
+    <string name="history_delete_text">Se quitará del historial. No se puede deshacer.</string>
+    <string name="history_delete_confirm">Eliminar</string>
 
     <string name="selection_title">Elige el tamaño</string>
     <string name="selection_custom_label">O introduce otra cantidad</string>
@@ -29,7 +33,7 @@
     <string name="instruction_preparation">Preparación</string>
     <string name="instruction_single_pile">Todas las piezas caben en una foto. Extiéndelas planas, con un poco de espacio entre ellas.</string>
     <string name="instruction_important">Importante: extiende cada montón completamente plano. Las piezas no deben amontonarse y, si es posible, no deben tocarse.</string>
-    <string name="instruction_square_frame">Solo se fotografía y analiza el recuadro cuadrado. Todas las piezas de un montón deben quedar completamente dentro. También puedes subir una foto existente (icono junto al botón).</string>
+    <string name="instruction_square_frame">Solo se fotografía y analiza el recuadro cuadrado. Todas las piezas de un montón deben quedar por completo dentro de él.</string>
     <string name="instruction_start_scan">Iniciar escáner</string>
 
     <string name="result_title_complete">¡Perfecto!</string>
@@ -43,8 +47,6 @@
     <string name="result_figure_scanned">Escaneadas</string>
     <string name="result_figure_possible">Posible</string>
     <string name="result_message_other_size">Has elegido %1$,d. ¿Has seleccionado el tamaño de puzle correcto? Comprueba el número de piezas en la caja.</string>
-    <string name="result_tip_edge_pieces">Para comprobarlo, cuenta las piezas del borde (con las 4 esquinas): en una cuadrícula de %1$s hay %2$d.</string>
-    <string name="result_tip_edge_compare">Para distinguirlos, cuenta las piezas del borde (con las 4 esquinas): %1$d → %3$,d (cuadrícula %2$s), %4$d → %6$,d (cuadrícula %5$s).</string>
 
     <string name="camera_permission_needed">Para fotografiar las piezas, la app necesita acceso a la cámara.</string>
     <string name="camera_permission_denied">Se ha denegado el acceso a la cámara. Puedes permitirlo en los ajustes de la app.</string>
@@ -93,10 +95,12 @@
     <string name="frame_square_description">Cuadrado: mueve y amplía la foto</string>
 
     <string name="settings_background_title">Fondo y aspecto</string>
-    <string name="settings_background_summary">Elige una imagen y ajusta el brillo</string>
+    <string name="settings_background_summary">Imagen y brillo</string>
     <string name="settings_language_title">Idioma</string>
     <string name="settings_info_title">Información y legal</string>
     <string name="settings_info_summary">Versión, privacidad y licencias</string>
+    <string name="settings_counting_title">Recuento (para pruebas)</string>
+    <string name="settings_counting_summary">Umbrales de la detección de piezas</string>
 
     <string name="language_system_default">Predeterminado del sistema</string>
 
@@ -109,6 +113,18 @@
     <string name="background_tech_symmetry">Simetría tecnológica</string>
     <string name="background_obsidian_edges">Aristas de obsidiana</string>
     <string name="background_dice_board">Dados y tablero</string>
+
+    <string name="counting_title">Parámetros del recuento</string>
+    <string name="counting_intro">Ajustes provisionales para pruebas. Cada cambio se guarda al instante y se aplica a partir de la próxima foto.</string>
+    <string name="counting_confidence_title">Confianza mínima</string>
+    <string name="counting_confidence_text">Lo seguro que debe estar el modelo para que algo cuente como pieza. Más bajo encuentra más, pero también errores; más alto pasa por alto piezas dudosas. Recomendado: 0,40.</string>
+    <string name="counting_nms_title">Detecciones duplicadas</string>
+    <string name="counting_nms_text">A partir de cuánto solapamiento de sus recuadros dos detecciones cuentan como la misma pieza. Más bajo puede perder piezas muy juntas; más alto puede contar una pieza dos veces. Recomendado: 0,45.</string>
+    <string name="counting_duplicate_title">Parte dentro de una pieza</string>
+    <string name="counting_duplicate_text">A partir de qué proporción dentro de una pieza mayor un objeto se considera parte de ella y no se cuenta. Más bajo elimina también piezas medio tapadas; más alto cuenta más fragmentos como piezas. Recomendado: 0,50.</string>
+    <string name="counting_oversized_title">Marcar objetos grandes</string>
+    <string name="counting_oversized_text">A partir de cuántas veces el tamaño de una pieza típica un objeto se marca en naranja, porque probablemente hay piezas superpuestas. Sigue contando como una pieza. Recomendado: 1,5×.</string>
+    <string name="counting_reset">Restablecer valores recomendados</string>
 
     <string name="info_title">Acerca de Piece Counter</string>
     <string name="info_version">Versión %1$s (compilación %2$d)</string>
@@ -134,9 +150,6 @@
     <string name="info_license_google_text">Los servicios de Google Play los proporciona Google LLC conforme al Android Software Development Kit License Agreement; el uso del entorno de ejecución de TensorFlow Lite en los servicios de Google Play está sujeto a los Google APIs Terms of Service. Google publica estas condiciones en línea, donde se pueden consultar las versiones vigentes:</string>
     <string name="info_license_state_expanded">Expandido</string>
     <string name="info_license_state_collapsed">Contraído</string>
-
-    <string name="maker_us_standard">Estándar de EE. UU.</string>
-    <string name="maker_various">Varias marcas</string>
 
     <!-- Plurals: the number that selects the form is also inserted as %d. -->
     <plurals name="pieces_word" tools:ignore="ImpliedQuantity">
@@ -174,10 +187,10 @@
         <item quantity="many">Se han contado %,d piezas más de las indicadas.</item>
         <item quantity="other">Se han contado %,d piezas más de las indicadas.</item>
     </plurals>
-    <plurals name="result_estimate">
-        <item quantity="one">En %d punto había piezas superpuestas o en contacto: ahí el número es una estimación. Para un resultado exacto, separa bien las piezas.</item>
-        <item quantity="many">En %d puntos había piezas superpuestas o en contacto: ahí el número es una estimación. Para un resultado exacto, separa bien las piezas.</item>
-        <item quantity="other">En %d puntos había piezas superpuestas o en contacto: ahí el número es una estimación. Para un resultado exacto, separa bien las piezas.</item>
+    <plurals name="result_marked_places">
+        <item quantity="one">En %d punto probablemente había piezas superpuestas: se contó como una sola pieza, así que podría haber más. Para un resultado exacto, separa bien las piezas y vuelve a contar.</item>
+        <item quantity="many">En %d puntos probablemente había piezas superpuestas: cada uno se contó como una sola pieza, así que podría haber más. Para un resultado exacto, separa bien las piezas y vuelve a contar.</item>
+        <item quantity="other">En %d puntos probablemente había piezas superpuestas: cada uno se contó como una sola pieza, así que podría haber más. Para un resultado exacto, separa bien las piezas y vuelve a contar.</item>
     </plurals>
     <plurals name="result_accuracy_missing">
         <item quantity="one">La diferencia está dentro del margen de precisión del recuento (unas ±%d pieza): puede que no falte nada.</item>
@@ -189,10 +202,15 @@
         <item quantity="many">La diferencia está dentro del margen de precisión del recuento (unas ±%d piezas): puede que no haya más piezas de las indicadas.</item>
         <item quantity="other">La diferencia está dentro del margen de precisión del recuento (unas ±%d piezas): puede que no haya más piezas de las indicadas.</item>
     </plurals>
-    <plurals name="review_estimated_places">
-        <item quantity="one">%d punto con piezas superpuestas: ahí es una estimación</item>
-        <item quantity="many">%d puntos con piezas superpuestas: ahí es una estimación</item>
-        <item quantity="other">%d puntos con piezas superpuestas: ahí es una estimación</item>
+    <plurals name="review_marked_places">
+        <item quantity="one">%d punto marcado en naranja: probablemente hay piezas superpuestas – podría haber más</item>
+        <item quantity="many">%d puntos marcados en naranja: probablemente hay piezas superpuestas – podría haber más</item>
+        <item quantity="other">%d puntos marcados en naranja: probablemente hay piezas superpuestas – podría haber más</item>
+    </plurals>
+    <plurals name="history_detail_marked_places">
+        <item quantity="one">%d punto con piezas probablemente superpuestas – podría haber más</item>
+        <item quantity="many">%d puntos con piezas probablemente superpuestas – podría haber más</item>
+        <item quantity="other">%d puntos con piezas probablemente superpuestas – podría haber más</item>
     </plurals>
     <plurals name="result_scanned">
         <item quantity="one">%,d pieza escaneada</item>

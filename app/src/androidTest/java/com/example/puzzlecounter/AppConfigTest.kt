@@ -4,7 +4,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,15 +12,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AppConfigTest {
 
-    /** With Auto Backup, a reinstall brings back old scan photos and history ("analysed photos by default"). */
+    /** Android's backup is on, so that the history and the settings move to a new phone (what it keeps: res/xml). */
     @Test
-    fun backupIsOff_soAReinstallStartsEmpty() {
+    fun backupIsOn_forTheHistoryAndTheSettings() {
         val flags = InstrumentationRegistry.getInstrumentation().targetContext.applicationInfo.flags
-        assertEquals(
-            "allowBackup muss aus bleiben, sonst spielt Android alte Scans und den Verlauf zurück",
-            0,
-            flags and ApplicationInfo.FLAG_ALLOW_BACKUP,
-        )
+        assertTrue("allowBackup muss an sein: Verlauf und Einstellungen sollen auf ein neues Handy mitkommen", flags and ApplicationInfo.FLAG_ALLOW_BACKUP != 0)
     }
 
     /**

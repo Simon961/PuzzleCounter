@@ -3,6 +3,7 @@ package com.example.puzzlecounter.ui
 import android.annotation.SuppressLint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.puzzlecounter.analyzer.CountingParameters
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -31,9 +32,14 @@ class SettingsManagerInstrumentedTest {
         context.getSharedPreferences(prefsName, 0).edit().clear().commit()
     }
 
-    /** Nothing of the test stays on the phone, not even an empty file. */
+    /**
+     * Nothing of the test stays on the phone, not even an empty file. The settings are written in the background
+     * (apply): commit() waits until every write of the test is done, which would otherwise recreate the deleted file.
+     */
+    @SuppressLint("ApplySharedPref")
     @After
     fun removeTheFile() {
+        context.getSharedPreferences(prefsName, 0).edit().commit()
         context.deleteSharedPreferences(prefsName)
     }
 
@@ -71,5 +77,30 @@ class SettingsManagerInstrumentedTest {
         assertEquals(0.65f, manager().getBackgroundBrightness(), 0f)
         manager().setBackgroundBrightness(0.3f)
         assertEquals(0.3f, manager().getBackgroundBrightness(), 0f)
+    }
+
+    /** The thresholds of the counting screen: the recommended ones at first, kept when set, back to them on reset. */
+    @Test
+    fun countingParameters_areRemembered_limited_andReset() {
+        assertEquals(CountingParameters.DEFAULT, manager().getCountingParameters())
+
+        val set = CountingParameters(confidenceThreshold = 0.55f, nmsIouThreshold = 0.6f, duplicateShare = 0.7f, oversizedRatio = 2.0f)
+        manager().setCountingParameters(set)
+        assertEquals(set, manager().getCountingParameters())
+
+        // a stored value outside the range of its slider is read back at the end of the range
+        manager().setCountingParameters(CountingParameters(confidenceThreshold = 5f, nmsIouThreshold = 0f, duplicateShare = 1f, oversizedRatio = 0f))
+        assertEquals(
+            CountingParameters(
+                confidenceThreshold = CountingParameters.CONFIDENCE_RANGE.endInclusive,
+                nmsIouThreshold = CountingParameters.NMS_IOU_RANGE.start,
+                duplicateShare = CountingParameters.DUPLICATE_SHARE_RANGE.endInclusive,
+                oversizedRatio = CountingParameters.OVERSIZED_RATIO_RANGE.start,
+            ),
+            manager().getCountingParameters(),
+        )
+
+        manager().resetCountingParameters()
+        assertEquals(CountingParameters.DEFAULT, manager().getCountingParameters())
     }
 }

@@ -2,6 +2,7 @@ package com.example.puzzlecounter.ui
 
 import android.content.Context
 import androidx.core.content.edit
+import com.example.puzzlecounter.analyzer.CountingParameters
 
 /**
  * Persists the appearance settings (background image and brightness).
@@ -30,9 +31,39 @@ class SettingsManager(context: Context, prefsName: String = "puzzle_settings") {
 
     fun setBackgroundBrightness(brightness: Float) = prefs.edit { putFloat("bg_brightness", brightness) }
 
+    /** The thresholds of the count set for testing; the recommended ones if nothing is set. */
+    fun getCountingParameters(): CountingParameters {
+        val default = CountingParameters.DEFAULT
+        return CountingParameters(
+            confidenceThreshold = prefs.getFloat(KEY_CONFIDENCE, default.confidenceThreshold),
+            nmsIouThreshold = prefs.getFloat(KEY_NMS_IOU, default.nmsIouThreshold),
+            duplicateShare = prefs.getFloat(KEY_DUPLICATE_SHARE, default.duplicateShare),
+            oversizedRatio = prefs.getFloat(KEY_OVERSIZED_RATIO, default.oversizedRatio),
+        ).limited()
+    }
+
+    fun setCountingParameters(parameters: CountingParameters) = prefs.edit {
+        putFloat(KEY_CONFIDENCE, parameters.confidenceThreshold)
+        putFloat(KEY_NMS_IOU, parameters.nmsIouThreshold)
+        putFloat(KEY_DUPLICATE_SHARE, parameters.duplicateShare)
+        putFloat(KEY_OVERSIZED_RATIO, parameters.oversizedRatio)
+    }
+
+    /** Back to the recommended thresholds: the stored ones are removed. */
+    fun resetCountingParameters() = prefs.edit {
+        remove(KEY_CONFIDENCE)
+        remove(KEY_NMS_IOU)
+        remove(KEY_DUPLICATE_SHARE)
+        remove(KEY_OVERSIZED_RATIO)
+    }
+
     private companion object {
         const val DEFAULT_BRIGHTNESS = 0.65f
         const val KEY_BACKGROUND = "bg_name"
+        const val KEY_CONFIDENCE = "count_confidence"
+        const val KEY_NMS_IOU = "count_nms_iou"
+        const val KEY_DUPLICATE_SHARE = "count_duplicate_share"
+        const val KEY_OVERSIZED_RATIO = "count_oversized_ratio"
         val DEFAULT_BACKGROUND get() = availableBackgrounds.first()
     }
 }

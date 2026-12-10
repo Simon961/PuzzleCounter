@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: what the system backs up to the cloud and takes along to a new phone. Only the history of the
+     checks and the settings: the previews of photos are temporary (cache), and the GPU state (gpu_guard) belongs to
+     the phone it was found on. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="puzzle_history.xml" />
+        <include domain="sharedpref" path="puzzle_settings.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="puzzle_history.xml" />
+        <include domain="sharedpref" path="puzzle_settings.xml" />
+    </device-transfer>
+</data-extraction-rules>

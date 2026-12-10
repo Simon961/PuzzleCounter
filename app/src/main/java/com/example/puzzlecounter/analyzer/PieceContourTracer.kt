@@ -6,8 +6,11 @@ import android.graphics.RectF
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** Contour of one segmented piece in image coordinates; [area] is the pixel count of its mask. */
-class PieceContour(val path: Path, val area: Int)
+/**
+ * Contour of one segmented piece in image coordinates; [area] is the pixel count of its mask, ([labelX], [labelY]) the
+ * point of the mask that lies farthest from its border (where a number written on the piece stays inside it).
+ */
+class PieceContour(val path: Path, val area: Int, val labelX: Float, val labelY: Float)
 
 /**
  * Converts the binary instance masks produced by the segmentation model into smooth contour paths.
@@ -51,13 +54,47 @@ object PieceContourTracer {
 
         // 4. Simplify & smooth (padding offset of 1 px is compensated here).
         val simplified = ramerDouglasPeucker(boundary, epsilon = 1.5f)
-        return PieceContour(buildSmoothedPath(simplified, offsetX - 1, offsetY - 1), area)
+        val inner = innermostPixel(component, pw, ph)
+        return PieceContour(
+            buildSmoothedPath(simplified, offsetX - 1, offsetY - 1),
+            area,
+            labelX = inner % pw - 1 + offsetX + 0.5f,
+            labelY = inner / pw - 1 + offsetY + 0.5f,
+        )
     }
 
     private fun fallback(rect: Rect, area: Int) = PieceContour(
         Path().apply { addRoundRect(RectF(rect), 16f, 16f, Path.Direction.CW) },
-        area
+        area,
+        labelX = rect.exactCenterX(),
+        labelY = rect.exactCenterY(),
     )
+
+    /**
+     * The index of the pixel of [map] that lies farthest from the background (chamfer distance with the weights 3 for a
+     * step along an axis and 4 for a diagonal one, close to the true distance). [map] has a background border of 1 px.
+     */
+    internal fun innermostPixel(map: BooleanArray, width: Int, height: Int): Int {
+        val far = Int.MAX_VALUE / 2
+        val distance = IntArray(map.size) { if (map[it]) far else 0 }
+        for (y in 1 until height - 1) {
+            for (x in 1 until width - 1) {
+                val i = y * width + x
+                if (distance[i] == 0) continue
+                distance[i] = minOf(distance[i], distance[i - 1] + 3, distance[i - width] + 3, distance[i - width - 1] + 4, distance[i - width + 1] + 4)
+            }
+        }
+        var best = -1
+        for (y in height - 2 downTo 1) {
+            for (x in width - 2 downTo 1) {
+                val i = y * width + x
+                if (distance[i] == 0) continue
+                distance[i] = minOf(distance[i], distance[i + 1] + 3, distance[i + width] + 3, distance[i + width + 1] + 4, distance[i + width - 1] + 4)
+                if (best == -1 || distance[i] >= distance[best]) best = i
+            }
+        }
+        return best
+    }
 
     private fun largestComponent(map: BooleanArray, width: Int): Pair<BooleanArray, Int> {
         val labels = IntArray(map.size)

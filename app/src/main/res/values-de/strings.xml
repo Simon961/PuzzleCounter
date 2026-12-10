@@ -20,6 +20,10 @@
     <string name="history_detail_photo_number">Foto %1$d</string>
     <string name="history_detail_photo_warned">Trotz Qualitätshinweis übernommen</string>
     <string name="history_detail_photos_unknown">Die Zahlen der einzelnen Fotos wurden für diese Prüfung nicht gespeichert.</string>
+    <string name="history_delete">Prüfung löschen</string>
+    <string name="history_delete_title">Diese Prüfung löschen?</string>
+    <string name="history_delete_text">Sie wird aus dem Verlauf entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="history_delete_confirm">Löschen</string>
 
     <string name="selection_title">Größe wählen</string>
     <string name="selection_custom_label">Oder eigene Anzahl eingeben</string>
@@ -29,7 +33,7 @@
     <string name="instruction_preparation">Vorbereitung</string>
     <string name="instruction_single_pile">Alle Teile passen auf ein Foto. Breite sie flach und mit etwas Abstand nebeneinander aus.</string>
     <string name="instruction_important">Wichtig: Breite jeden Haufen komplett flach aus. Teile dürfen sich nicht stapeln und sollten sich möglichst nicht berühren.</string>
-    <string name="instruction_square_frame">Fotografiert und ausgewertet wird nur der quadratische Bildausschnitt. Alle Teile eines Haufens müssen vollständig darin liegen. Du kannst auch ein vorhandenes Foto hochladen (Symbol neben dem Button).</string>
+    <string name="instruction_square_frame">Fotografiert und ausgewertet wird nur der quadratische Bildausschnitt. Alle Teile eines Haufens müssen vollständig darin liegen.</string>
     <string name="instruction_start_scan">Scanner starten</string>
 
     <string name="result_title_complete">Perfekt!</string>
@@ -43,8 +47,6 @@
     <string name="result_figure_scanned">Gescannt</string>
     <string name="result_figure_possible">Möglich</string>
     <string name="result_message_other_size">Du hast %1$,d gewählt. Hast du die richtige Puzzlegröße ausgewählt? Prüfe die Teilezahl auf der Verpackung.</string>
-    <string name="result_tip_edge_pieces">Zur Kontrolle: Zähle die Randteile (mit den 4 Ecken). Bei einem Raster von %1$s sind es %2$d.</string>
-    <string name="result_tip_edge_compare">Zum Unterscheiden die Randteile (mit den 4 Ecken) zählen: %1$d → %3$,d (Raster %2$s), %4$d → %6$,d (Raster %5$s).</string>
 
     <string name="camera_permission_needed">Zum Fotografieren der Puzzleteile braucht die App Zugriff auf die Kamera.</string>
     <string name="camera_permission_denied">Der Zugriff auf die Kamera wurde abgelehnt. Du kannst ihn in den Einstellungen der App erlauben.</string>
@@ -93,10 +95,12 @@
     <string name="frame_square_description">Quadrat: Foto verschieben und zoomen</string>
 
     <string name="settings_background_title">Hintergrundbild &amp; Darstellung</string>
-    <string name="settings_background_summary">Motiv auswählen und Helligkeit anpassen</string>
+    <string name="settings_background_summary">Motiv und Helligkeit</string>
     <string name="settings_language_title">Sprache</string>
     <string name="settings_info_title">Info &amp; Rechtliches</string>
     <string name="settings_info_summary">Version, Datenschutz &amp; Lizenzen</string>
+    <string name="settings_counting_title">Zählung (zum Testen)</string>
+    <string name="settings_counting_summary">Schwellenwerte der Teile-Erkennung</string>
 
     <string name="language_system_default">Systemstandard</string>
 
@@ -109,6 +113,18 @@
     <string name="background_tech_symmetry">Tech-Symmetrie</string>
     <string name="background_obsidian_edges">Obsidian-Kanten</string>
     <string name="background_dice_board">Würfel &amp; Brett</string>
+
+    <string name="counting_title">Zähl-Parameter</string>
+    <string name="counting_intro">Vorläufige Einstellungen zum Testen. Jede Änderung wird sofort gespeichert und gilt ab dem nächsten Foto.</string>
+    <string name="counting_confidence_title">Mindest-Sicherheit</string>
+    <string name="counting_confidence_text">Wie sicher sich das Modell sein muss, damit etwas als Teil zählt. Niedriger findet mehr, aber auch Falsches; höher übersieht unsichere Teile. Empfohlen: 0,40.</string>
+    <string name="counting_nms_title">Doppelte Erkennungen</string>
+    <string name="counting_nms_text">Ab wie viel Überlappung ihrer Rahmen zwei Erkennungen als dasselbe Teil gelten. Niedriger kann eng beieinanderliegende Teile verlieren; höher kann ein Teil doppelt zählen. Empfohlen: 0,45.</string>
+    <string name="counting_duplicate_title">Teil im Teil</string>
+    <string name="counting_duplicate_text">Ab welchem Anteil innerhalb eines größeren Teils ein Objekt als Stück davon gilt und nicht gezählt wird. Niedriger entfernt auch Teile, die halb unter anderen liegen; höher zählt mehr Bruchstücke als Teile. Empfohlen: 0,50.</string>
+    <string name="counting_oversized_title">Große Objekte markieren</string>
+    <string name="counting_oversized_text">Ab dem Wievielfachen eines typischen Teils ein Objekt orange markiert wird, weil dort vermutlich Teile übereinanderliegen. Es zählt trotzdem als ein Teil. Empfohlen: 1,5×.</string>
+    <string name="counting_reset">Auf empfohlene Werte zurücksetzen</string>
 
     <string name="info_title">Über Piece Counter</string>
     <string name="info_version">Version %1$s (Build %2$d)</string>
@@ -134,9 +150,6 @@
     <string name="info_license_google_text">Die Google Play-Dienste werden von Google LLC unter dem Android Software Development Kit License Agreement bereitgestellt; für die Nutzung der TensorFlow-Lite-Laufzeit in den Google Play-Diensten gelten die Google APIs Terms of Service. Google veröffentlicht diese Bedingungen online, dort sind die jeweils aktuellen Fassungen nachzulesen:</string>
     <string name="info_license_state_expanded">Aufgeklappt</string>
     <string name="info_license_state_collapsed">Zugeklappt</string>
-
-    <string name="maker_us_standard">US-Standard</string>
-    <string name="maker_various">Verschiedene Marken</string>
 
     <!-- Plurals: the number that selects the form is also inserted as %d. -->
     <plurals name="pieces_word" tools:ignore="ImpliedQuantity">
@@ -167,9 +180,9 @@
         <item quantity="one">Es wurde %,d Teil mehr gezählt als angegeben.</item>
         <item quantity="other">Es wurden %,d Teile mehr gezählt als angegeben.</item>
     </plurals>
-    <plurals name="result_estimate">
-        <item quantity="one">An %d Stelle lagen Teile übereinander oder berührten sich – dort ist die Zahl geschätzt. Für ein genaues Ergebnis lege die Teile mit Abstand aus.</item>
-        <item quantity="other">An %d Stellen lagen Teile übereinander oder berührten sich – dort ist die Zahl geschätzt. Für ein genaues Ergebnis lege die Teile mit Abstand aus.</item>
+    <plurals name="result_marked_places">
+        <item quantity="one">An %d Stelle lagen vermutlich Teile übereinander: Sie wurde als ein Teil gezählt, es könnten also mehr sein. Für ein genaues Ergebnis lege die Teile mit Abstand aus und zähle noch einmal.</item>
+        <item quantity="other">An %d Stellen lagen vermutlich Teile übereinander: Jede wurde als ein Teil gezählt, es könnten also mehr sein. Für ein genaues Ergebnis lege die Teile mit Abstand aus und zähle noch einmal.</item>
     </plurals>
     <plurals name="result_accuracy_missing">
         <item quantity="one">Der Unterschied liegt im Bereich der Zählgenauigkeit (etwa ±%d Teil): Möglicherweise fehlt nichts.</item>
@@ -179,9 +192,13 @@
         <item quantity="one">Der Unterschied liegt im Bereich der Zählgenauigkeit (etwa ±%d Teil): Möglicherweise sind es nicht mehr Teile als angegeben.</item>
         <item quantity="other">Der Unterschied liegt im Bereich der Zählgenauigkeit (etwa ±%d Teile): Möglicherweise sind es nicht mehr Teile als angegeben.</item>
     </plurals>
-    <plurals name="review_estimated_places">
-        <item quantity="one">%d Stelle mit überlappenden Teilen – dort geschätzt</item>
-        <item quantity="other">%d Stellen mit überlappenden Teilen – dort geschätzt</item>
+    <plurals name="review_marked_places">
+        <item quantity="one">%d orange markierte Stelle: Dort liegen vermutlich Teile übereinander – es könnten mehr sein</item>
+        <item quantity="other">%d orange markierte Stellen: Dort liegen vermutlich Teile übereinander – es könnten mehr sein</item>
+    </plurals>
+    <plurals name="history_detail_marked_places">
+        <item quantity="one">%d Stelle, an der vermutlich Teile übereinanderlagen – es könnten mehr sein</item>
+        <item quantity="other">%d Stellen, an denen vermutlich Teile übereinanderlagen – es könnten mehr sein</item>
     </plurals>
     <plurals name="result_scanned">
         <item quantity="one">%,d Teil gescannt</item>

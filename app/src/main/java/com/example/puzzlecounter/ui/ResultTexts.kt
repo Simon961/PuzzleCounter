@@ -18,8 +18,8 @@ internal enum class Outcome { COMPLETE, EXACT_VARIANT, OTHER_SIZE, MISSING, TOO_
 
 /**
  * By how many pieces the count of [photos] photos may be off although everything was done right. Counting the same
- * photo turned and mirrored gives results that differ by up to 4 pieces (standard deviation 1.2), and where pieces
- * lie on each other their number is estimated. Two standard deviations, rounded up, make about 3 for one photo; the
+ * photo turned and mirrored gives results that differ by up to 4 pieces (standard deviation 1.2), and pieces on top
+ * of each other may be seen as one. Two standard deviations, rounded up, make about 3 for one photo; the
  * errors of several photos partly cancel, so they add up like the square root of their number.
  */
 internal fun countingTolerance(photos: Int): Int = ceil(2.5 * sqrt(photos.coerceAtLeast(1).toDouble())).toInt()
@@ -34,8 +34,6 @@ internal class ResultAnalysis(
     val tolerance: Int,
     /** The size the scan points to: [Outcome.EXACT_VARIANT] and [Outcome.OTHER_SIZE] only. */
     val matchingSize: PuzzleSize? = null,
-    /** Sizes that fit the scan as well and are the entered number itself (1000 next to 1008), for telling them apart. */
-    val alternatives: List<PuzzleSize> = emptyList(),
     /**
      * A size that puzzles with the entered number often have and that has more pieces than counted: if the puzzle is
      * one of them, pieces are missing although the count matches the entered number.
@@ -52,8 +50,7 @@ internal fun analyseResult(target: Int, counted: Int, photos: Int): ResultAnalys
     val variants = PuzzleSizes.variantsOf(target)
     val fittingVariant = variants.filter(::fits).minByOrNull { abs(it.exactCount - counted) }
     if (fittingVariant != null && difference != 0) {
-        val alternatives = listOfNotNull(PuzzleSizes.withExactCount(target)).filter(::fits)
-        return ResultAnalysis(Outcome.EXACT_VARIANT, tolerance, fittingVariant, alternatives)
+        return ResultAnalysis(Outcome.EXACT_VARIANT, tolerance, fittingVariant)
     }
 
     // 2. The count matches the entered number within the counting accuracy
@@ -81,17 +78,16 @@ internal fun historyOutcome(target: Int, counted: Int): Outcome =
     analyseResult(target, counted, PuzzleViewModel.pilesFor(target)).outcome
 
 /**
- * The texts of an earlier check, the same its result screen showed (the places where the number was estimated are
- * only known if the numbers of its photos were kept).
+ * The texts of an earlier check, the same its result screen showed (the marked places are only known if the numbers of
+ * its photos were kept).
  */
 internal fun resultTextsOf(entry: PuzzleHistoryEntry): ResultTexts =
-    resultTexts(entry.target, entry.actual, entry.clusters, PuzzleViewModel.pilesFor(entry.target))
+    resultTexts(entry.target, entry.actual, entry.markedPlaces, PuzzleViewModel.pilesFor(entry.target))
 
 /** A number with its name, shown next to the others on the result screen: the entered, the scanned, the possible one. */
 internal class ResultFigure(
     val label: UiText,
     val count: Int,
-    val caption: UiText? = null,
     val highlighted: Boolean = false,
 )
 
@@ -110,25 +106,24 @@ internal class ResultTexts(
 )
 
 /**
- * The result texts for [counted] pieces where [target] were entered, counted in [photos] photos. [estimatedGroups]
- * is the number of places where pieces lay on each other or touched, so that their number was estimated from the area.
+ * The result texts for [counted] pieces where [target] were entered, counted in [photos] photos. [markedPlaces] is the
+ * number of places where pieces probably lay on top of each other: each was counted as one piece, so there may be more.
  */
-internal fun resultTexts(target: Int, counted: Int, estimatedGroups: Int, photos: Int = 1): ResultTexts {
+internal fun resultTexts(target: Int, counted: Int, markedPlaces: Int, photos: Int = 1): ResultTexts {
     val analysis = analyseResult(target, counted, photos)
     val difference = target - counted
-    val estimate = if (estimatedGroups > 0) UiText.Plural(R.plurals.result_estimate, estimatedGroups) else null
+    val markedNote = if (markedPlaces > 0) UiText.Plural(R.plurals.result_marked_places, markedPlaces) else null
 
     val entered = ResultFigure(UiText.Res(R.string.result_figure_box), target)
     val scanned = ResultFigure(UiText.Res(R.string.result_figure_scanned), counted, highlighted = true)
-    fun possible(size: PuzzleSize) =
-        ResultFigure(UiText.Res(R.string.result_figure_possible), size.exactCount, caption = UiText.Res(size.maker.nameRes))
+    fun possible(size: PuzzleSize) = ResultFigure(UiText.Res(R.string.result_figure_possible), size.exactCount)
 
     // A difference this small is what the counting itself can be off by: it may be no difference at all.
     fun accuracy(@PluralsRes whatMayBeRight: Int): UiText? {
         if (abs(difference) > analysis.tolerance) return null
         val note = UiText.Plural(whatMayBeRight, analysis.tolerance)
-        // the note about estimated groups already advises to spread the pieces out
-        return if (estimate == null) UiText.Joined(listOf(note, UiText.Res(R.string.result_accuracy_advice))) else note
+        // the note about the marked places already advises to spread the pieces out
+        return if (markedNote == null) UiText.Joined(listOf(note, UiText.Res(R.string.result_accuracy_advice))) else note
     }
 
     val larger = analysis.largerVariant?.let {
@@ -142,7 +137,7 @@ internal fun resultTexts(target: Int, counted: Int, estimatedGroups: Int, photos
             scanned = UiText.Plural(R.plurals.result_scanned, counted),
             title = UiText.Res(R.string.result_title_complete),
             message = UiText.Res(R.string.result_message_complete),
-            notes = listOfNotNull(larger, estimate),
+            notes = listOfNotNull(larger, markedNote),
             figures = listOf(entered, scanned),
         )
         Outcome.MISSING -> ResultTexts(
@@ -150,7 +145,7 @@ internal fun resultTexts(target: Int, counted: Int, estimatedGroups: Int, photos
             scanned = UiText.Plural(R.plurals.result_scanned, counted),
             title = UiText.Res(R.string.result_title_missing),
             message = UiText.Plural(R.plurals.result_message_missing, difference),
-            notes = listOfNotNull(accuracy(R.plurals.result_accuracy_missing), UiText.Res(R.string.result_hint_missing), larger, estimate),
+            notes = listOfNotNull(accuracy(R.plurals.result_accuracy_missing), UiText.Res(R.string.result_hint_missing), larger, markedNote),
             figures = listOf(entered, scanned),
         )
         Outcome.TOO_MANY -> ResultTexts(
@@ -158,7 +153,7 @@ internal fun resultTexts(target: Int, counted: Int, estimatedGroups: Int, photos
             scanned = UiText.Plural(R.plurals.result_scanned, counted),
             title = UiText.Res(R.string.result_title_too_many),
             message = UiText.Plural(R.plurals.result_message_too_many, -difference),
-            notes = listOfNotNull(accuracy(R.plurals.result_accuracy_too_many), UiText.Res(R.string.result_hint_too_many), estimate),
+            notes = listOfNotNull(accuracy(R.plurals.result_accuracy_too_many), UiText.Res(R.string.result_hint_too_many), markedNote),
             figures = listOf(entered, scanned),
         )
         Outcome.EXACT_VARIANT -> ResultTexts(
@@ -166,7 +161,7 @@ internal fun resultTexts(target: Int, counted: Int, estimatedGroups: Int, photos
             scanned = UiText.Plural(R.plurals.result_scanned, counted),
             title = UiText.Plural(R.plurals.result_title_exact_variant, size!!.exactCount),
             message = UiText.Plural(R.plurals.result_message_exact_variant, size.exactCount, listOf(target, size.exactCount)),
-            notes = listOfNotNull(edgeTip(listOf(size) + analysis.alternatives), estimate),
+            notes = listOfNotNull(markedNote),
             figures = listOf(entered, scanned, possible(size)),
         )
         Outcome.OTHER_SIZE -> ResultTexts(
@@ -175,36 +170,8 @@ internal fun resultTexts(target: Int, counted: Int, estimatedGroups: Int, photos
             title = UiText.Plural(R.plurals.result_title_other_size, size!!.exactCount),
             message = UiText.Res(R.string.result_message_other_size, listOf(target)),
             // fewer than entered may also be pieces that were not in the photo, whatever size another puzzle has
-            notes = listOfNotNull(edgeTip(listOf(size)), UiText.Res(R.string.result_hint_missing).takeIf { difference > 0 }, estimate),
+            notes = listOfNotNull(UiText.Res(R.string.result_hint_missing).takeIf { difference > 0 }, markedNote),
             figures = listOf(entered, scanned, possible(size)),
         )
-    }
-}
-
-/**
- * How to tell by hand which of the [candidates] the puzzle is: count its border pieces (with the 4 corners). Only if
- * the grid of every candidate is known, and for several candidates only if they differ in their border.
- */
-private fun edgeTip(candidates: List<PuzzleSize>): UiText? {
-    val grids = candidates.sortedBy { it.exactCount }.map { it to it.grid }
-    if (grids.any { it.second == null }) return null
-    return when (grids.size) {
-        1 -> {
-            val grid = grids[0].second!!
-            UiText.Res(R.string.result_tip_edge_pieces, listOf(grid.toString(), grid.edgePieces))
-        }
-        2 -> {
-            val (first, second) = grids
-            val (firstGrid, secondGrid) = first.second!! to second.second!!
-            if (firstGrid.edgePieces == secondGrid.edgePieces) {
-                null
-            } else {
-                UiText.Res(
-                    R.string.result_tip_edge_compare,
-                    listOf(firstGrid.edgePieces, firstGrid.toString(), first.first.exactCount, secondGrid.edgePieces, secondGrid.toString(), second.first.exactCount),
-                )
-            }
-        }
-        else -> null
     }
 }

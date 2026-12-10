@@ -55,50 +55,50 @@ class ImageQualityCheckerInstrumentedTest {
         val measurements = checker.measure(photo)
         assertTrue("Helligkeit ${measurements.averageLuminance}", measurements.averageLuminance in 120..190)
         assertTrue("Schärfe ${measurements.sharpness}", measurements.sharpness > 1000)
-        assertTrue(checker.checkQuality(photo, hasHugeStacks = false).isAcceptable)
+        assertTrue(checker.checkQuality(photo, looksStacked = false).isAcceptable)
     }
 
     @Test
     fun darkPhoto_isRejected() = scaledBrightness(0.2f).use {
-        assertEquals(PhotoIssue.TOO_DARK, checker.checkQuality(it, hasHugeStacks = false).issue)
+        assertEquals(PhotoIssue.TOO_DARK, checker.checkQuality(it, looksStacked = false).issue)
     }
 
     @Test
     fun overexposedPhoto_isRejected() = scaledBrightness(2.0f).use {
-        assertEquals(PhotoIssue.OVEREXPOSED, checker.checkQuality(it, hasHugeStacks = false).issue)
+        assertEquals(PhotoIssue.OVEREXPOSED, checker.checkQuality(it, looksStacked = false).issue)
     }
 
     @Test
     fun blurryPhoto_isRejected() = blurred().use {
-        assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, hasHugeStacks = false).issue)
+        assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, looksStacked = false).issue)
     }
 
     @Test
     fun stackedPieces_areReportedOnASharpPhoto() {
-        assertEquals(PhotoIssue.STACKED_PIECES, checker.checkQuality(photo, hasHugeStacks = true).issue)
+        assertEquals(PhotoIssue.STACKED_PIECES, checker.checkQuality(photo, looksStacked = true).issue)
     }
 
     @Test
     fun lightAndSharpness_comeBeforeStacks() = blurred().use {
-        // a blurry photo merges pieces into blobs: the cause (blur) is reported, not the symptom (stacks)
-        assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, hasHugeStacks = true).issue)
+        // a blurry photo merges pieces into one object: the cause (blur) is reported, not the symptom (stacks)
+        assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, looksStacked = true).issue)
     }
 
     @Test
     fun tooSmallPieces_areReported_butNotWhenTheyAreBigEnough() {
-        assertEquals(PhotoIssue.PIECES_TOO_SMALL, checker.checkQuality(photo, hasHugeStacks = false, pieceEdgeShare = 0.015f).issue)
+        assertEquals(PhotoIssue.PIECES_TOO_SMALL, checker.checkQuality(photo, looksStacked = false, pieceEdgeShare = 0.015f).issue)
         // a pile of 200 pieces that fills the photo: 4 % of the model input
-        assertTrue(checker.checkQuality(photo, hasHugeStacks = false, pieceEdgeShare = 0.039f).isAcceptable)
+        assertTrue(checker.checkQuality(photo, looksStacked = false, pieceEdgeShare = 0.039f).isAcceptable)
         // not known (too few pieces to tell): no judgement
-        assertTrue(checker.checkQuality(photo, hasHugeStacks = false, pieceEdgeShare = null).isAcceptable)
+        assertTrue(checker.checkQuality(photo, looksStacked = false, pieceEdgeShare = null).isAcceptable)
     }
 
     @Test
     fun smallPieces_comeBeforeStacks_andAfterLightAndSharpness() {
-        // distant pieces make the detector merge pieces into blobs: the cause is reported, not the symptom
-        assertEquals(PhotoIssue.PIECES_TOO_SMALL, checker.checkQuality(photo, hasHugeStacks = true, pieceEdgeShare = 0.015f).issue)
+        // distant pieces make the detector merge pieces into one object: the cause is reported, not the symptom
+        assertEquals(PhotoIssue.PIECES_TOO_SMALL, checker.checkQuality(photo, looksStacked = true, pieceEdgeShare = 0.015f).issue)
         blurred().use {
-            assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, hasHugeStacks = true, pieceEdgeShare = 0.015f).issue)
+            assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, looksStacked = true, pieceEdgeShare = 0.015f).issue)
         }
     }
 
@@ -127,13 +127,13 @@ class ImageQualityCheckerInstrumentedTest {
         val (scene, boxes) = fewPiecesOn(Color.rgb(245, 245, 245))
         scene.use {
             // the empty sheet makes the photo bright: judged as a whole it is "overexposed" ...
-            assertEquals(PhotoIssue.OVEREXPOSED, checker.checkQuality(it, hasHugeStacks = false).issue)
+            assertEquals(PhotoIssue.OVEREXPOSED, checker.checkQuality(it, looksStacked = false).issue)
             // ... but the pieces on it are sharp and well lit
             val onPieces = checker.measure(it, boxes)
             assertTrue(onPieces.measuredOnPieces)
             assertTrue("Helligkeit ${onPieces.averageLuminance}", onPieces.averageLuminance in 100..200)
             assertTrue("Schärfe ${onPieces.sharpness}", onPieces.sharpness >= 250)
-            assertTrue(checker.checkQuality(it, hasHugeStacks = false, pieceBoxes = boxes).isAcceptable)
+            assertTrue(checker.checkQuality(it, looksStacked = false, pieceBoxes = boxes).isAcceptable)
         }
     }
 
@@ -141,8 +141,8 @@ class ImageQualityCheckerInstrumentedTest {
     fun fewPiecesOnAGrayTable_areAcceptedWhenTheirBoxesAreKnown() {
         val (scene, boxes) = fewPiecesOn(Color.rgb(160, 130, 100))
         scene.use {
-            assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, hasHugeStacks = false).issue)
-            assertTrue(checker.checkQuality(it, hasHugeStacks = false, pieceBoxes = boxes).isAcceptable)
+            assertEquals(PhotoIssue.BLURRY, checker.checkQuality(it, looksStacked = false).issue)
+            assertTrue(checker.checkQuality(it, looksStacked = false, pieceBoxes = boxes).isAcceptable)
         }
     }
 
@@ -154,14 +154,14 @@ class ImageQualityCheckerInstrumentedTest {
             val blurry = Bitmap.createScaledBitmap(small, it.width, it.height, true)
             small.recycle()
             blurry.use { b ->
-                assertEquals(PhotoIssue.BLURRY, checker.checkQuality(b, hasHugeStacks = false, pieceBoxes = boxes).issue)
+                assertEquals(PhotoIssue.BLURRY, checker.checkQuality(b, looksStacked = false, pieceBoxes = boxes).issue)
             }
             val dark = createBitmap(it.width, it.height).also { out ->
                 val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setScale(0.15f, 0.15f, 0.15f, 1f) }) }
                 Canvas(out).drawBitmap(it, 0f, 0f, paint)
             }
             dark.use { d ->
-                assertEquals(PhotoIssue.TOO_DARK, checker.checkQuality(d, hasHugeStacks = false, pieceBoxes = boxes).issue)
+                assertEquals(PhotoIssue.TOO_DARK, checker.checkQuality(d, looksStacked = false, pieceBoxes = boxes).issue)
             }
         }
     }

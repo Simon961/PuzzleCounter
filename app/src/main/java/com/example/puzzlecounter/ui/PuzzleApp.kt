@@ -1,6 +1,8 @@
 package com.example.puzzlecounter.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,8 +25,25 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 
 enum class PuzzleScreen {
-    Start, Selection, Instruction, PhotoFrame, Capture, Result, HistoryDetail, Settings, SettingsBackground, SettingsInfo
+    Start, Selection, Instruction, PhotoFrame, Capture, Result, HistoryDetail, Settings, SettingsBackground, SettingsInfo, SettingsCounting
 }
+
+/** How long a change of screens takes. */
+private const val TRANSITION_MILLIS = 300
+
+/** A new screen comes in from the end (the right) and pushes the old one out to the start. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.forwardEnter(): EnterTransition =
+    fadeIn(tween(TRANSITION_MILLIS)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(TRANSITION_MILLIS))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.forwardExit(): ExitTransition =
+    fadeOut(tween(TRANSITION_MILLIS)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(TRANSITION_MILLIS))
+
+/** Going back is the same movement the other way round. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.backEnter(): EnterTransition =
+    fadeIn(tween(TRANSITION_MILLIS)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(TRANSITION_MILLIS))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.backExit(): ExitTransition =
+    fadeOut(tween(TRANSITION_MILLIS)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(TRANSITION_MILLIS))
 
 /** Opens [screen]; tapping a button twice in a row does not open it twice. */
 private fun NavController.open(screen: PuzzleScreen) = navigate(screen.name) { launchSingleTop = true }
@@ -59,18 +79,14 @@ fun PuzzleApp(viewModel: PuzzleViewModel = viewModel()) {
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        enterTransition = {
-            fadeIn(animationSpec = tween(300)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(300))
-        },
-        exitTransition = {
-            fadeOut(animationSpec = tween(300)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(300))
-        },
-        popEnterTransition = {
-            fadeIn(animationSpec = tween(300)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(300))
-        },
-        popExitTransition = {
-            fadeOut(animationSpec = tween(300)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(300))
-        }
+        enterTransition = { forwardEnter() },
+        exitTransition = { forwardExit() },
+        popEnterTransition = { backEnter() },
+        popExitTransition = { backExit() },
+        // The back gesture and the back key of the phone (predictive back) must look like the back arrow of the app.
+        // Without these two NavHost uses its own default for them, which shrinks the old screen to 70 % and fades it.
+        predictivePopEnterTransition = { backEnter() },
+        predictivePopExitTransition = { backExit() },
     ) {
         composable(PuzzleScreen.Start.name) {
             StartScreen(
@@ -80,18 +96,20 @@ fun PuzzleApp(viewModel: PuzzleViewModel = viewModel()) {
                 onSettingsClicked = { navController.open(PuzzleScreen.Settings) }
             )
         }
-        composable(PuzzleScreen.Selection.name) {
+        composable(PuzzleScreen.Selection.name) { backStackEntry ->
             SelectionScreen(
                 uiState = uiState,
                 onNextClicked = { count ->
                     viewModel.setTargetPieceCount(count)
                     navController.open(PuzzleScreen.Instruction)
-                }
+                },
+                onBack = { navController.close(backStackEntry) }
             )
         }
-        composable(PuzzleScreen.Instruction.name) {
+        composable(PuzzleScreen.Instruction.name) { backStackEntry ->
             InstructionScreen(
                 uiState = uiState,
+                onBack = { navController.close(backStackEntry) },
                 onStartScan = { navController.open(PuzzleScreen.Capture) },
                 onPickPhoto = { uri ->
                     viewModel.loadPickedPhoto(uri)
@@ -114,9 +132,10 @@ fun PuzzleApp(viewModel: PuzzleViewModel = viewModel()) {
                 onDiscard = { viewModel.discardPickedPhoto() }
             )
         }
-        composable(PuzzleScreen.Capture.name) {
+        composable(PuzzleScreen.Capture.name) { backStackEntry ->
             CaptureScreen(
                 uiState = uiState,
+                onBack = { navController.close(backStackEntry) },
                 onPhotoCaptured = { bitmap -> viewModel.onPhotoCaptured(bitmap) },
                 onPickPhoto = { uri ->
                     viewModel.loadPickedPhoto(uri)
@@ -142,8 +161,12 @@ fun PuzzleApp(viewModel: PuzzleViewModel = viewModel()) {
                 uiState = uiState,
                 onClose = {
                     viewModel.reset()
-                    navController.navigate(PuzzleScreen.Start.name) {
-                        popUpTo(PuzzleScreen.Start.name) { inclusive = true }
+                    // Back to the start screen below the result, with the animation of going back; only if it is not
+                    // there (it always is) the start screen is opened anew.
+                    if (!navController.popBackStack(PuzzleScreen.Start.name, inclusive = false)) {
+                        navController.navigate(PuzzleScreen.Start.name) {
+                            popUpTo(PuzzleScreen.Start.name) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -153,9 +176,18 @@ fun PuzzleApp(viewModel: PuzzleViewModel = viewModel()) {
             arguments = listOf(navArgument(HISTORY_DETAIL_DATE) { type = NavType.LongType })
         ) { backStackEntry ->
             val date = backStackEntry.arguments?.getLong(HISTORY_DETAIL_DATE)
-            val entry = uiState.history.firstOrNull { it.date == date }
+            // Taken once: a check that is deleted from here stays on the screen while it slides away.
+            val entry = remember(date) { uiState.history.firstOrNull { it.date == date } }
             if (entry != null) {
-                HistoryDetailScreen(uiState = uiState, entry = entry, onClose = { navController.close(backStackEntry) })
+                HistoryDetailScreen(
+                    uiState = uiState,
+                    entry = entry,
+                    onClose = { navController.close(backStackEntry) },
+                    onDelete = {
+                        navController.close(backStackEntry)
+                        viewModel.deleteHistoryEntry(entry.date)
+                    }
+                )
             } else {
                 // The check is not in the history (any more): there is nothing to show.
                 LaunchedEffect(Unit) { navController.close(backStackEntry) }
@@ -166,13 +198,22 @@ fun PuzzleApp(viewModel: PuzzleViewModel = viewModel()) {
                 uiState = uiState,
                 onBack = { navController.close(backStackEntry) },
                 onNavigateToBackground = { navController.open(PuzzleScreen.SettingsBackground) },
-                onNavigateToInfo = { navController.open(PuzzleScreen.SettingsInfo) }
+                onNavigateToInfo = { navController.open(PuzzleScreen.SettingsInfo) },
+                onNavigateToCounting = { navController.open(PuzzleScreen.SettingsCounting) }
             )
         }
         composable(PuzzleScreen.SettingsBackground.name) { backStackEntry ->
             BackgroundSettingsScreen(
                 uiState = uiState,
                 viewModel = viewModel,
+                onBack = { navController.close(backStackEntry) }
+            )
+        }
+        composable(PuzzleScreen.SettingsCounting.name) { backStackEntry ->
+            CountingSettingsScreen(
+                uiState = uiState,
+                onChange = { viewModel.updateCountingParameters(it) },
+                onReset = { viewModel.resetCountingParameters() },
                 onBack = { navController.close(backStackEntry) }
             )
         }
